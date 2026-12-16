@@ -129,6 +129,15 @@ void test_dataset_fingerprint_preserves_quality_precision() {
     std::filesystem::remove(second_path);
 }
 
+void test_bptt_context_window_alignment() {
+    assert(bptt_context_window_start(0U, 128U) == 0U);
+    assert(bptt_context_window_start(64U, 128U) == 0U);
+    assert(bptt_context_window_start(128U, 128U) == 0U);
+    assert(bptt_context_window_start(129U, 128U) == 1U);
+    assert(bptt_context_window_start(160U, 128U) == 32U);
+    assert(bptt_context_window_start(4096U, 128U) == 3968U);
+}
+
 void test_cross_entropy_and_perturbations() {
     std::vector<float> logits(261U, 0.0F), gradient;
     const double loss = causal_cross_entropy(logits, 65U, 0.05, &gradient);
@@ -268,6 +277,7 @@ int main() {
     test_dataset_loader_and_group_split();
     test_dataset_loader_rejects_malformed_json();
     test_dataset_fingerprint_preserves_quality_precision();
+    test_bptt_context_window_alignment();
     test_cross_entropy_and_perturbations();
     test_training_updates_model_and_logs_per_example();
     test_epoch_boundary_checkpoint_resume_matches_uninterrupted_training();
