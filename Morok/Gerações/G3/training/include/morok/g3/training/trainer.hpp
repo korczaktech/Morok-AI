@@ -24,6 +24,14 @@ struct PerturbationConfig final {
     double repetition_spacing_weight{0.15};
 };
 
+// Align the first supervised BPTT window to the end of the prompt. Without
+// this offset, fixed chunks starting at token zero can waste most of the
+// gradient window when the prompt ends just after a chunk boundary.
+[[nodiscard]] constexpr std::size_t bptt_context_window_start(
+    std::size_t context_tokens, std::size_t bptt_steps) noexcept {
+    return context_tokens > bptt_steps ? context_tokens - bptt_steps : 0U;
+}
+
 struct TrainingConfig final {
     std::size_t epochs{10};
     std::size_t bptt_steps{128};
