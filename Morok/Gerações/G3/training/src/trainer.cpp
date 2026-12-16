@@ -1012,9 +1012,13 @@ double apply_reinforce_gradients(
         for (std::size_t i = 0; i + 1U < sequence.response.size(); ++i)
             inputs.push_back(sequence.response[i]);
         std::vector<float> h1(H1, 0.0F), h2(H2, 0.0F);
-        for (std::size_t begin = 0; begin < inputs.size();
-             begin += config.bptt_steps) {
-            const std::size_t end = std::min(inputs.size(), begin + config.bptt_steps);
+        const std::size_t gradient_start =
+            bptt_context_window_start(sequence.context.size(), config.bptt_steps);
+        for (std::size_t begin = 0; begin < inputs.size();) {
+            const std::size_t segment_limit = begin < gradient_start
+                ? gradient_start : inputs.size();
+            const std::size_t end = begin +
+                std::min(config.bptt_steps, segment_limit - begin);
             std::vector<StepTape> tape;
             tape.reserve(end - begin);
             for (std::size_t t = begin; t < end; ++t) {
@@ -1049,6 +1053,10 @@ double apply_reinforce_gradients(
                 tape.push_back(std::move(step));
             }
 
+            if (end <= gradient_start) {
+                begin = end;
+                continue;
+            }
             std::vector<float> dh1_future(H1, 0.0F), dh2_future(H2, 0.0F);
             for (std::size_t reverse = tape.size(); reverse-- > 0U;) {
                 const auto& step = tape[reverse];
@@ -1107,6 +1115,7 @@ double apply_reinforce_gradients(
                 dh1_future = std::move(dprev1);
                 dh2_future = std::move(dprev2);
             }
+            begin = end;
         }
     }
     AdamState state{optimizer_state.first_moment,
