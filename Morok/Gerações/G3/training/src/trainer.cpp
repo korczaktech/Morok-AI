@@ -303,8 +303,12 @@ double example_forward_backward(neural::G3Backend& backend,
     double total_loss = 0.0;
     std::size_t supervised_targets = 0U;
     const std::size_t steps = sequence.size() - 1U;
-    for (std::size_t begin = 0; begin < steps; begin += config.bptt_steps) {
-        const std::size_t end = std::min(steps, begin + config.bptt_steps);
+    const std::size_t gradient_start = gradients == nullptr ? 0U :
+        bptt_context_window_start(answer_start, config.bptt_steps);
+    for (std::size_t begin = 0; begin < steps;) {
+        const std::size_t segment_limit = begin < gradient_start ? gradient_start : steps;
+        const std::size_t end = begin +
+            std::min(config.bptt_steps, segment_limit - begin);
         const auto mask1 = dropout_mask(E, training ? config.variational_dropout : 0.0, rng);
         const auto mask2 = dropout_mask(H1, training ? config.variational_dropout : 0.0, rng);
         std::vector<StepTape> tape;
@@ -339,7 +343,10 @@ double example_forward_backward(neural::G3Backend& backend,
             }
             tape.push_back(std::move(step));
         }
-        if (gradients == nullptr) continue;
+        if (gradients == nullptr || end <= gradient_start) {
+            begin = end;
+            continue;
+        }
         std::vector<float> dh1_future(H1, 0.0F), dh2_future(H2, 0.0F);
         for (std::size_t reverse = tape.size(); reverse-- > 0U;) {
             const auto& step = tape[reverse];
@@ -391,6 +398,7 @@ double example_forward_backward(neural::G3Backend& backend,
             dh1_future = std::move(dprev1);
             dh2_future = std::move(dprev2);
         }
+        begin = end;
     }
     if (supervised_targets == 0U)
         throw std::runtime_error("example has no supervised response targets");
