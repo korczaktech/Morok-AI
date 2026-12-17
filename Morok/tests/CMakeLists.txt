@@ -347,6 +347,18 @@ if(TARGET morok_g3_accept)
         LABELS "g3;acceptance;cli" TIMEOUT 30)
 endif()
 
+if(TARGET morok_g3_prepare_replay)
+    add_test(NAME g3.prepare_replay_cli_usage COMMAND morok_g3_prepare_replay)
+    set_tests_properties(g3.prepare_replay_cli_usage PROPERTIES WILL_FAIL TRUE
+        LABELS "g3;replay;cli" TIMEOUT 30)
+endif()
+
+if(TARGET morok_g3_export_checkpoint)
+    add_test(NAME g3.export_checkpoint_cli_usage COMMAND morok_g3_export_checkpoint)
+    set_tests_properties(g3.export_checkpoint_cli_usage PROPERTIES WILL_FAIL TRUE
+        LABELS "g3;checkpoint;cli" TIMEOUT 30)
+endif()
+
 if(TARGET morok_g3_reinforce)
     add_test(NAME g3.reinforcement_cli COMMAND morok_g3_reinforce)
     set_tests_properties(g3.reinforcement_cli PROPERTIES WILL_FAIL TRUE

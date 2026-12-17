@@ -272,6 +272,10 @@ PracticalAcceptanceReport evaluate_practical(
 
     for (const auto index : selected) {
         const auto& example = dataset.examples[index];
+        if (example.sensitive || example.quality < 1.0)
+            throw std::invalid_argument("G3 acceptance cases must be non-sensitive and fully reviewed");
+        if (example.example_id.find_first_of("\\t\\r\\n") != std::string::npos)
+            throw std::invalid_argument("G3 acceptance example_id cannot contain TSV control characters");
         PracticalCaseResult item;
         item.case_id = example.example_id;
         item.category = example.category;
