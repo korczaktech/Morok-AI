@@ -837,11 +837,9 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
         !std::isfinite(config.early_stopping_min_delta) ||
         config.early_stopping_min_delta < 0.0)
         throw std::invalid_argument("invalid G3 training configuration");
-    if (!config.resume_from_checkpoint.empty() &&
-        !config.initial_weights_checkpoint.empty())
-        throw std::invalid_argument("resume and initial-weights checkpoint are mutually exclusive");
     if (dataset.examples.empty()) throw std::invalid_argument("G3 dataset is empty");
-    if (!config.initial_weights_checkpoint.empty()) {
+    if (config.resume_from_checkpoint.empty() &&
+        !config.initial_weights_checkpoint.empty()) {
         const auto initial = read_training_checkpoint(config.initial_weights_checkpoint);
         if (!initial)
             throw std::runtime_error("cannot read G3 initialization checkpoint");
