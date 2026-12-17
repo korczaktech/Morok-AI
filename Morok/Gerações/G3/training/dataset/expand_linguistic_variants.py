@@ -16,7 +16,7 @@ def normalize(text: str) -> str:
 def digest(text: str) -> str:
     return hashlib.sha256(unicodedata.normalize("NFC", text).encode("utf-8")).hexdigest()
 
-def near_duplicate(candidate: str, previous: list[str], threshold: float = 0.92) -> bool:
+def near_duplicate(candidate: str, previous: list[str], threshold: float = 0.98) -> bool:
     return any(difflib.SequenceMatcher(None, candidate, item, autojunk=False).ratio() >= threshold
                for item in previous)
 
