@@ -78,7 +78,8 @@ def stage_config(dataset: Path, initial: Path | None, epochs: int,
 
 
 def train_stage(name: str, dataset: Path, initial: Path | None, run_dir: Path,
-                train_executable: Path, epochs: int, learning_rate: float,
+                train_executable: Path, export_executable: Path,
+                epochs: int, learning_rate: float,
                 patience: int, seed: int) -> tuple[Path, Path]:
     stage_dir = run_dir / name
     stage_dir.mkdir(parents=True, exist_ok=True)
@@ -87,19 +88,34 @@ def train_stage(name: str, dataset: Path, initial: Path | None, run_dir: Path,
     best = stage_dir / f"{name}.best.g3ckpt"
     metrics = stage_dir / f"{name}.metrics.jsonl"
     manifest = stage_dir / "run-config.json"
+    completion = stage_dir / "training-complete.json"
     config = stage_config(dataset, initial, epochs, learning_rate, patience, seed)
 
-    if model.exists() and best.exists() and manifest.exists():
-        if json.loads(manifest.read_text(encoding="utf-8")) != config:
+    if manifest.exists() and json.loads(manifest.read_text(encoding="utf-8")) != config:
+        raise PipelineBlocked(
+            f"{name} artifacts exist with a different config; use a new --run-dir"
+        )
+    if not manifest.exists():
+        if any(path.exists() for path in (model, last, best, completion)):
             raise PipelineBlocked(
-                f"{name} artifacts exist with a different config; use a new --run-dir"
+                f"{name} has untracked partial artifacts; inspect them or use a new --run-dir"
             )
+        manifest.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+
+    if model.exists() and best.exists():
+        if not completion.exists():
+            completion.write_text(json.dumps({
+                "model_sha256": sha256(model), "best_checkpoint_sha256": sha256(best)
+            }, indent=2) + "\n", encoding="utf-8")
         print(f"{name}: reusing completed artifacts; no retraining.", flush=True)
         return model, best
-    if any(path.exists() for path in (model, last, best, manifest)):
-        raise PipelineBlocked(
-            f"{name} has partial artifacts; inspect them or use a new --run-dir"
-        )
+
+    if best.exists() and not model.exists() and completion.exists():
+        run([str(export_executable), str(best), str(model)])
+        return model, best
+
+    if best.exists() and not last.exists():
+        raise PipelineBlocked(f"{name} has a best checkpoint but no last checkpoint")
 
     command = [
         str(train_executable), str(dataset), str(metrics), str(model),
@@ -113,17 +129,29 @@ def train_stage(name: str, dataset: Path, initial: Path | None, run_dir: Path,
     ]
     if initial is not None:
         command.append(f"--init-from-checkpoint={initial}")
+    if last.exists():
+        if not best.exists():
+            raise PipelineBlocked(
+                f"{name} has an interrupted run without a best checkpoint; use a new --run-dir"
+            )
+        command.append(f"--resume={last}")
+        print(f"{name}: resuming from the last complete epoch.", flush=True)
     run(command)
     if not model.is_file() or not best.is_file():
-        raise PipelineBlocked(f"{name} did not produce its model and best checkpoint")
-    manifest.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        if best.is_file():
+            run([str(export_executable), str(best), str(model)])
+        else:
+            raise PipelineBlocked(f"{name} did not produce its best checkpoint")
+    completion.write_text(json.dumps({
+        "model_sha256": sha256(model), "best_checkpoint_sha256": sha256(best)
+    }, indent=2) + "\n", encoding="utf-8")
     return model, best
 
 
 def review_template(acceptance_path: Path, phase: str, destination: Path) -> None:
     ids = load_acceptance_cases(acceptance_path, phase)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    status = "approved" if phase != "phase3" else "TODO"
+    status = "TODO"
     with destination.open("w", encoding="utf-8", newline="\n") as stream:
         stream.write("# Revise cada resposta no relatorio correspondente.\n")
         stream.write("# Fase 1/2: approved ou rejected.\n")
@@ -179,6 +207,7 @@ def main() -> int:
     parser.add_argument("--prepare-replay", type=Path, required=True)
     parser.add_argument("--train", type=Path, required=True)
     parser.add_argument("--accept", type=Path, required=True)
+    parser.add_argument("--export-checkpoint", type=Path, required=True)
     parser.add_argument("--corpus", type=Path, required=True)
     parser.add_argument("--phase2-dataset", type=Path, required=True)
     parser.add_argument("--phase3-curated-dataset", type=Path, required=True)
@@ -191,7 +220,7 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        for executable in (args.prepare_denoising, args.prepare_replay, args.train, args.accept):
+        for executable in (args.prepare_denoising, args.prepare_replay, args.train, args.accept, args.export_checkpoint):
             if not executable.is_file():
                 raise PipelineBlocked(f"executable not found: {executable}")
         for data in (args.corpus, args.phase2_dataset,
@@ -216,7 +245,7 @@ def main() -> int:
             run([str(args.prepare_denoising), str(args.corpus),
                  str(denoising_dataset), "3", str(args.seed), "0.25"])
         model1, best1 = train_stage(
-            "phase1", denoising_dataset, None, run_dir, args.train,
+            "phase1", denoising_dataset, None, run_dir, args.train, args.export_checkpoint,
             epochs=30, learning_rate=1.0e-3, patience=5, seed=args.seed)
         report1 = run_dir / "phase1" / "acceptance.jsonl"
         approve_stage("phase1", args.acceptance_dataset, model1, report1,
@@ -224,7 +253,7 @@ def main() -> int:
         approved1 = promote(best1, run_dir / "phase1" / "phase1.approved.g3ckpt")
 
         model2, best2 = train_stage(
-            "phase2", args.phase2_dataset, approved1, run_dir, args.train,
+            "phase2", args.phase2_dataset, approved1, run_dir, args.train, args.export_checkpoint,
             epochs=50, learning_rate=5.0e-4, patience=5, seed=args.seed)
         report2 = run_dir / "phase2" / "acceptance.jsonl"
         approve_stage("phase2", args.acceptance_dataset, model2, report2,
@@ -240,7 +269,7 @@ def main() -> int:
              str(args.phase3_curated_dataset), str(replay), str(phase3_dataset)])
 
         model3, best3 = train_stage(
-            "phase3", phase3_dataset, approved2, run_dir, args.train,
+            "phase3", phase3_dataset, approved2, run_dir, args.train, args.export_checkpoint,
             epochs=5, learning_rate=1.0e-4, patience=2, seed=args.seed)
         report3 = run_dir / "phase3" / "acceptance.jsonl"
         approve_stage("phase3", args.acceptance_dataset, model3, report3,
