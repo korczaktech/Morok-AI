@@ -649,6 +649,7 @@ std::string training_config_snapshot(const TrainingConfig& c) {
         << '|' << c.perturbation.nearby_key_weight
         << '|' << c.perturbation.accent_case_punctuation_weight
         << '|' << c.perturbation.repetition_spacing_weight
+        << '|' << c.early_stopping_patience << '|' << c.early_stopping_min_delta
         << '|' << kMasterSystemPromptVersion << '|' << kMasterSystemPrompt;
     return out.str();
 }
@@ -682,6 +683,37 @@ bool restore_rng(std::string_view state, std::mt19937_64& rng) {
     std::istringstream in{std::string(state)};
     in >> rng;
     return !in.fail();
+}
+
+std::vector<std::byte> serialize_early_stopping_state(
+    double best_loss, std::size_t stale_epochs, std::size_t best_epoch, bool stopped) {
+    std::ostringstream out;
+    out << std::setprecision(17) << "g3-early-stop-v1 " << best_loss << ' '
+        << stale_epochs << ' ' << best_epoch << ' ' << (stopped ? 1 : 0);
+    const auto value = out.str();
+    std::vector<std::byte> bytes;
+    bytes.reserve(value.size());
+    for (const unsigned char c : value) bytes.push_back(static_cast<std::byte>(c));
+    return bytes;
+}
+
+bool restore_early_stopping_state(const std::vector<std::byte>& bytes,
+                                  double& best_loss, std::size_t& stale_epochs,
+                                  std::size_t& best_epoch, bool& stopped) {
+    if (bytes.empty()) return false;
+    std::string value;
+    value.reserve(bytes.size());
+    for (const auto byte : bytes)
+        value.push_back(static_cast<char>(std::to_integer<unsigned char>(byte)));
+    std::istringstream in(value);
+    std::string version;
+    int stopped_value = 0;
+    in >> version >> best_loss >> stale_epochs >> best_epoch >> stopped_value;
+    if (!in || version != "g3-early-stop-v1" || !std::isfinite(best_loss) ||
+        best_loss < 0.0 || stopped_value < 0 || stopped_value > 1)
+        return false;
+    stopped = stopped_value != 0;
+    return true;
 }
 
 } // namespace
@@ -796,7 +828,9 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
         config.adam_epsilon <= 0.0 || config.label_smoothing < 0.0 ||
         config.label_smoothing >= 1.0 || config.variational_dropout < 0.0 ||
         config.variational_dropout >= 1.0 || config.maximum_gradient_norm <= 0.0 ||
-        config.warmup_fraction < 0.0 || config.warmup_fraction >= 1.0)
+        config.warmup_fraction < 0.0 || config.warmup_fraction >= 1.0 ||
+        !std::isfinite(config.early_stopping_min_delta) ||
+        config.early_stopping_min_delta < 0.0)
         throw std::invalid_argument("invalid G3 training configuration");
     if (dataset.examples.empty()) throw std::invalid_argument("G3 dataset is empty");
     if (!config.allow_sensitive_examples &&
@@ -832,12 +866,24 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
     AdamState optimizer;
     std::size_t global_step = 0U;
     std::size_t first_epoch = 1U;
+    double best_validation_loss = std::numeric_limits<double>::infinity();
+    std::size_t epochs_without_improvement = 0U;
+    std::size_t best_epoch = 0U;
+    bool stopped_in_checkpoint = false;
+    bool has_best_checkpoint = false;
+    G3TrainingCheckpoint best_checkpoint;
     const auto config_snapshot = training_config_snapshot(config);
+    const auto checkpoint_destination = !config.checkpoint_path.empty()
+        ? config.checkpoint_path : config.resume_from_checkpoint;
+    const auto best_checkpoint_destination = !config.best_checkpoint_path.empty()
+        ? config.best_checkpoint_path
+        : (checkpoint_destination.empty() ? std::filesystem::path{}
+            : std::filesystem::path(checkpoint_destination.string() + ".best"));
     const auto config_fingerprint = fingerprint_text(config_snapshot);
 
     if (!config.resume_from_checkpoint.empty()) {
         CheckpointCompatibility expected;
-        expected.code_version = "g3-sft-3";
+        expected.code_version = "g3-sft-4";
         expected.dataset_fingerprint = dataset.fingerprint;
         expected.optimizer_id = "AdamW";
         expected.configuration_fingerprint = config_fingerprint;
@@ -853,7 +899,10 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
             checkpoint.optimizer_first_moment.size() != neural::kTargetParameterCount ||
             checkpoint.optimizer_second_moment.size() != neural::kTargetParameterCount ||
             checkpoint.optimizer_step != checkpoint.scheduler_step ||
-            !restore_rng(checkpoint.cpp_rng_state, rng))
+            !restore_rng(checkpoint.cpp_rng_state, rng) ||
+            !restore_early_stopping_state(checkpoint.training_history,
+                best_validation_loss, epochs_without_improvement, best_epoch,
+                stopped_in_checkpoint) || stopped_in_checkpoint)
             throw std::runtime_error("G3 checkpoint resume state does not match this training run");
         const auto restored = restore_g3_model_weights(checkpoint.model_weights, backend);
         if (!restored) throw std::runtime_error("G3 checkpoint model weights could not be restored");
@@ -865,6 +914,13 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
         report.run_id = checkpoint.run_id;
         report.resumed = true;
         report.completed_epochs = static_cast<std::size_t>(checkpoint.completed_epochs);
+        if (!best_checkpoint_destination.empty()) {
+            const auto best_loaded = read_training_checkpoint(best_checkpoint_destination, &expected);
+            if (!best_loaded)
+                throw std::runtime_error("G3 resume requires its matching best-validation checkpoint");
+            best_checkpoint = *best_loaded.value_if();
+            has_best_checkpoint = true;
+        }
     } else {
         report.run_id = "g3-sft-" + std::to_string(config.seed) + "-" +
             std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -875,9 +931,6 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
     const std::size_t epochs_this_run = config.max_epochs_this_run == 0U
         ? remaining_epochs : std::min(remaining_epochs, config.max_epochs_this_run);
     const std::size_t last_epoch = first_epoch + epochs_this_run - 1U;
-    const auto checkpoint_destination = !config.checkpoint_path.empty()
-        ? config.checkpoint_path : config.resume_from_checkpoint;
-
     for (std::size_t epoch = first_epoch; epoch <= last_epoch; ++epoch) {
         std::vector<std::size_t> sampler_order(train_examples.size());
         std::iota(sampler_order.begin(), sampler_order.end(), 0U);
@@ -927,6 +980,17 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
         if (validation_seen == 0U)
             throw std::runtime_error("group split produced an empty validation set");
         validation_loss /= static_cast<double>(validation_seen);
+        const bool improved = !std::isfinite(best_validation_loss) ||
+            validation_loss + config.early_stopping_min_delta < best_validation_loss;
+        if (improved) {
+            best_validation_loss = validation_loss;
+            epochs_without_improvement = 0U;
+            best_epoch = epoch;
+        } else if (config.early_stopping_patience > 0U) {
+            ++epochs_without_improvement;
+        }
+        const bool should_stop = config.early_stopping_patience > 0U &&
+            epochs_without_improvement >= config.early_stopping_patience;
         EpochMetrics metrics{epoch, train_loss, validation_loss, seen,
                              validation_seen, seen, last_norm, max_norm};
         report.epochs.push_back(metrics);
@@ -950,7 +1014,7 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
         report.completed_epochs = epoch;
         if (!checkpoint_destination.empty()) {
             G3TrainingCheckpoint checkpoint;
-            checkpoint.compatibility.code_version = "g3-sft-3";
+            checkpoint.compatibility.code_version = "g3-sft-4";
             checkpoint.compatibility.dataset_fingerprint = dataset.fingerprint;
             checkpoint.compatibility.optimizer_id = "AdamW";
             checkpoint.compatibility.configuration_fingerprint = config_fingerprint;
@@ -971,9 +1035,32 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
             checkpoint.validation_split = widen_indices(report.splits.validation);
             checkpoint.test_split = widen_indices(report.splits.test);
             checkpoint.cpp_rng_state = serialize_rng(rng);
+            checkpoint.training_history = serialize_early_stopping_state(
+                best_validation_loss, epochs_without_improvement, best_epoch, should_stop);
+            if (improved) {
+                best_checkpoint = checkpoint;
+                has_best_checkpoint = true;
+                if (!best_checkpoint_destination.empty()) {
+                    const auto best_saved = save_training_checkpoint_atomic(
+                        best_checkpoint_destination, best_checkpoint);
+                    if (!best_saved)
+                        throw std::runtime_error("failed to persist G3 best-validation checkpoint");
+                }
+            }
             const auto saved = save_training_checkpoint_atomic(checkpoint_destination, checkpoint);
             if (!saved) throw std::runtime_error("failed to persist G3 epoch checkpoint");
         }
+        if (should_stop) {
+            report.early_stopped = true;
+            break;
+        }
+    }
+    report.best_epoch = best_epoch;
+    const bool training_finished = report.early_stopped || report.completed_epochs >= config.epochs;
+    if (training_finished && has_best_checkpoint) {
+        const auto restored = restore_g3_model_weights(best_checkpoint.model_weights, backend);
+        if (!restored)
+            throw std::runtime_error("G3 best-validation model weights could not be restored");
     }
     return report;
 }

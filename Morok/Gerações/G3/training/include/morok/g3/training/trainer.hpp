@@ -54,6 +54,10 @@ struct TrainingConfig final {
     std::filesystem::path resume_from_checkpoint;
     // Zero runs all remaining epochs; non-zero permits bounded, resumable invocations.
     std::size_t max_epochs_this_run{0U};
+    // Early stopping is based only on validation loss. Zero disables it.
+    std::size_t early_stopping_patience{5U};
+    double early_stopping_min_delta{1.0e-4};
+    std::filesystem::path best_checkpoint_path;
 };
 
 struct EpochMetrics final {
@@ -83,6 +87,8 @@ struct TrainingReport final {
     std::size_t optimizer_steps{0};
     std::size_t completed_epochs{0};
     bool resumed{false};
+    bool early_stopped{false};
+    std::size_t best_epoch{0U};
 };
 
 [[nodiscard]] std::string perturb_question(

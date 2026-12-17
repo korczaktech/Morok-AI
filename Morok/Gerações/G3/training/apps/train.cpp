@@ -24,10 +24,12 @@ void append_fp32_little_endian(const std::vector<float>& tensor,
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc < 4 || argc > 9) {
+    if (argc < 4 || argc > 12) {
         std::cerr << "Uso: morok-g3-train <dataset.jsonl> <metrics.jsonl> "
                      "<modelo.morok> [epocas] [seed] [--checkpoint=arquivo] "
-                     "[--resume=arquivo] [--max-epochs-this-run=N]\n";
+                     "[--resume=arquivo] [--max-epochs-this-run=N] "
+                     "[--early-stopping-patience=N] [--early-stopping-min-delta=X] "
+                     "[--best-checkpoint=arquivo]\n";
         return 2;
     }
     try {
@@ -44,6 +46,13 @@ int main(int argc, char** argv) {
             } else if (argument.starts_with("--max-epochs-this-run=")) {
                 config.max_epochs_this_run = static_cast<std::size_t>(
                     std::stoull(std::string(argument.substr(22U))));
+            } else if (argument.starts_with("--early-stopping-patience=")) {
+                config.early_stopping_patience = static_cast<std::size_t>(
+                    std::stoull(std::string(argument.substr(26U))));
+            } else if (argument.starts_with("--early-stopping-min-delta=")) {
+                config.early_stopping_min_delta = std::stod(std::string(argument.substr(27U)));
+            } else if (argument.starts_with("--best-checkpoint=")) {
+                config.best_checkpoint_path = std::string(argument.substr(18U));
             } else if (positional == 0U) {
                 config.epochs = static_cast<std::size_t>(std::stoull(std::string(argument)));
                 ++positional;
@@ -101,6 +110,8 @@ int main(int argc, char** argv) {
                       << ",\"optimizer_steps\":" << epoch.optimizer_steps << "}\n";
         }
         std::cout << "{\"completed_epochs\":" << report.completed_epochs
+                  << ",\"best_epoch\":" << report.best_epoch
+                  << ",\"early_stopped\":" << (report.early_stopped ? "true" : "false")
                   << ",\"resumed\":" << (report.resumed ? "true" : "false")
                   << ",\"optimizer_steps\":" << report.optimizer_steps << "}\n";
         std::cout << "Modelo salvo: " << argv[3] << '\n';
