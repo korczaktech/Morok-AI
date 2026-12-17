@@ -305,6 +305,81 @@ void test_early_stopping_restores_best_without_disk_checkpoint() {
     std::filesystem::remove(stopped_metrics);
 }
 
+void test_warm_started_phase_can_resume_with_original_initial_checkpoint() {
+    const auto dataset_path = temporary("morok-g3-warm-resume-dataset.jsonl");
+    const auto init_last = temporary("morok-g3-warm-init.last");
+    const auto init_best = temporary("morok-g3-warm-init.best");
+    const auto phase_last = temporary("morok-g3-warm-phase.last");
+    const auto phase_best = temporary("morok-g3-warm-phase.best");
+    const auto metrics = temporary("morok-g3-warm-resume-metrics.jsonl");
+    {
+        std::ofstream out(dataset_path);
+        for (int i = 0; i < 12; ++i) {
+            out << "{\"example_id\":\"warm-" << i
+                << "\",\"group_id\":\"warm-group-" << i
+                << "\",\"category\":\"general\",\"question\":\"Pergunta " << i
+                << "\",\"answer\":\"Resposta " << i
+                << "\",\"source\":\"warm-resume-test\",\"language\":\"pt-BR\","
+                   "\"dataset_version\":\"warm-resume-v1\"}\n";
+        }
+    }
+    const auto dataset = load_jsonl(dataset_path);
+    TrainingConfig initial_config;
+    initial_config.epochs = 1U;
+    initial_config.seed = 881U;
+    initial_config.maximum_variants_per_example = 1U;
+    initial_config.variational_dropout = 0.0;
+    initial_config.perturbation.probability = 0.0;
+    initial_config.label_smoothing = 0.0;
+    initial_config.checkpoint_path = init_last;
+    initial_config.best_checkpoint_path = init_best;
+    initial_config.metrics_jsonl = metrics;
+    morok::g3::neural::G3Backend initial_backend(
+        morok::g3::neural::G3Config{881U, 1.0e-5F});
+    (void)train(initial_backend, dataset, initial_config);
+    assert(std::filesystem::exists(init_best));
+
+    TrainingConfig uninterrupted_config;
+    uninterrupted_config.epochs = 2U;
+    uninterrupted_config.seed = 991U;
+    uninterrupted_config.maximum_variants_per_example = 1U;
+    uninterrupted_config.variational_dropout = 0.0;
+    uninterrupted_config.perturbation.probability = 0.0;
+    uninterrupted_config.label_smoothing = 0.0;
+    uninterrupted_config.initial_weights_checkpoint = init_best;
+    uninterrupted_config.metrics_jsonl = metrics;
+    morok::g3::neural::G3Backend uninterrupted(
+        morok::g3::neural::G3Config{991U, 1.0e-5F});
+    (void)train(uninterrupted, dataset, uninterrupted_config);
+    const auto expected = capture_g3_model_weights(uninterrupted);
+
+    auto partial_config = uninterrupted_config;
+    partial_config.checkpoint_path = phase_last;
+    partial_config.best_checkpoint_path = phase_best;
+    partial_config.max_epochs_this_run = 1U;
+    morok::g3::neural::G3Backend partial(
+        morok::g3::neural::G3Config{991U, 1.0e-5F});
+    const auto partial_report = train(partial, dataset, partial_config);
+    assert(partial_report.completed_epochs == 1U);
+    assert(std::filesystem::exists(phase_last));
+    assert(std::filesystem::exists(phase_best));
+
+    auto resume_config = uninterrupted_config;
+    resume_config.checkpoint_path = phase_last;
+    resume_config.best_checkpoint_path = phase_best;
+    resume_config.resume_from_checkpoint = phase_last;
+    morok::g3::neural::G3Backend resumed(
+        morok::g3::neural::G3Config{1234U, 1.0e-5F});
+    const auto resumed_report = train(resumed, dataset, resume_config);
+    assert(resumed_report.resumed);
+    assert(resumed_report.completed_epochs == 2U);
+    assert(capture_g3_model_weights(resumed) == expected);
+
+    for (const auto& path : {dataset_path, init_last, init_best, phase_last,
+                             phase_best, metrics})
+        std::filesystem::remove(path);
+}
+
 void test_epoch_boundary_checkpoint_resume_matches_uninterrupted_training() {
     const auto dataset_path = temporary("morok-g3-resume-dataset.jsonl");
     const auto baseline_metrics = temporary("morok-g3-resume-baseline.jsonl");
@@ -381,5 +456,6 @@ int main() {
     test_early_stopping_saves_and_restores_best_checkpoint();
     test_early_stopping_restores_best_without_disk_checkpoint();
     test_epoch_boundary_checkpoint_resume_matches_uninterrupted_training();
+    test_warm_started_phase_can_resume_with_original_initial_checkpoint();
     return 0;
 }

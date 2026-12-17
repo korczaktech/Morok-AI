@@ -31,7 +31,8 @@ int main(int argc, char** argv) {
                      "[--early-stopping-patience=N] [--early-stopping-min-delta=X] "
                      "[--best-checkpoint=arquivo] [--init-from-checkpoint=arquivo] "
                      "[--learning-rate=X] [--minimum-learning-rate=X] "
-                     "[--question-corruption-rate=0.05-0.50]\n";
+                     "[--question-corruption-rate=0.05-0.50] [--overfit-patience=N] "
+                     "[--overfit-min-delta=X]\n";
         return 2;
     }
     try {
