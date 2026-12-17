@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate 30–50 semantic paraphrases per sentence through an OpenAI-compatible API."""
 from __future__ import annotations
-import argparse, csv, hashlib, json, os, re, sys, time, unicodedata
+import argparse, csv, difflib, hashlib, json, os, re, sys, time, unicodedata
 import urllib.error, urllib.request
 from pathlib import Path
 
@@ -15,6 +15,10 @@ def normalize(text: str) -> str:
 
 def digest(text: str) -> str:
     return hashlib.sha256(unicodedata.normalize("NFC", text).encode("utf-8")).hexdigest()
+
+def near_duplicate(candidate: str, previous: list[str], threshold: float = 0.92) -> bool:
+    return any(difflib.SequenceMatcher(None, candidate, item, autojunk=False).ratio() >= threshold
+               for item in previous)
 
 def read_sources(path: Path) -> list[str]:
     raw = path.read_bytes().decode("utf-8", errors="strict")
@@ -72,7 +76,7 @@ def generate(sentence: str, count: int, base_url: str, key: str, model: str,
             items = body.get("variations") if isinstance(body, dict) else body
             if not isinstance(items, list) or len(items) != count:
                 raise ValueError(f"API retornou quantidade diferente de {count}")
-            seen, result = {normalize(sentence)}, []
+            seen, result = [normalize(sentence)], []
             for index, item in enumerate(items, 1):
                 if isinstance(item, str):
                     text, style = item, "não especificado"
@@ -84,9 +88,9 @@ def generate(sentence: str, count: int, base_url: str, key: str, model: str,
                     raise ValueError(f"campos inválidos na variação {index}")
                 text = unicodedata.normalize("NFC", text).strip()
                 key_text = normalize(text)
-                if len(text) < 3 or not key_text or key_text in seen:
-                    raise ValueError(f"variação {index} vazia, curta ou duplicada")
-                seen.add(key_text)
+                if len(text) < 3 or not key_text or key_text in seen or near_duplicate(key_text, seen):
+                    raise ValueError(f"variação {index} vazia, duplicada ou quase idêntica")
+                seen.append(key_text)
                 result.append({"text": text, "style": style.strip()[:48] or "não especificado"})
             return result
         except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError,
