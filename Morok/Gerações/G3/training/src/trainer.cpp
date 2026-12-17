@@ -1045,7 +1045,7 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
             std::ostringstream event;
             event << std::setprecision(12)
                   << "{\"event\":\"example_loss\",\"run_id\":\"" << report.run_id
-                  << "\",\"code_version\":\"g3-sft-1\",\"config_version\":\"g3-sft-config-1\""
+                  << "\",\"code_version\":\"g3-sft-4\",\"config_version\":\"g3-sft-config-2\""
                   << ",\"dataset_version\":\"" << json_escape(example.dataset_version)
                   << "\",\"seed\":" << config.seed
                   << ",\"epoch\":" << epoch
@@ -1109,7 +1109,7 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
               << ",\"validation_examples\":" << validation_seen
               << ",\"optimizer_steps\":" << seen
               << ",\"learning_rate_last\":" << last_lr
-              << ",\"code_version\":\"g3-sft-1\",\"config_version\":\"g3-sft-config-1\""
+              << ",\"code_version\":\"g3-sft-4\",\"config_version\":\"g3-sft-config-2\""
               << ",\"gradient_norm_last\":" << last_norm
               << ",\"gradient_norm_max\":" << max_norm
               << ",\"seed\":" << config.seed << "}";

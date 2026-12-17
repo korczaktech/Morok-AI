@@ -76,6 +76,7 @@ int main(int argc, char** argv) {
         std::vector<std::string> groups;
         groups.reserve(members.size());
         for (const auto& entry : members) groups.push_back(entry.first);
+        std::sort(groups.begin(), groups.end());
         std::mt19937_64 random(seed);
         std::shuffle(groups.begin(), groups.end(), random);
         const auto selected_count = std::max<std::size_t>(1U,

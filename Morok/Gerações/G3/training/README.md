@@ -206,3 +206,6 @@ Na primeira execução, o script cria relatórios e arquivos `review/*.template.
 Se o processo for interrompido entre épocas, o script retoma do checkpoint `last` com o mesmo fingerprint e o mesmo checkpoint inicial. Se o treinamento já terminou mas a exportação do modelo foi interrompida, o checkpoint `best` pode ser exportado novamente por `morok-g3-export-checkpoint`.
 
 O pipeline gera um checkpoint `.approved.g3ckpt` por fase. O modelo final `.morok` é um artefato FP32 para inferência. O script não inicia o treinamento por conta própria até ser executado explicitamente pelo usuário.
+
+
+Na Fase 2 e na Fase 3, `--question-corruption-rate=0.25` gera uma mistura determinística por seed: 40% de perguntas limpas, 30% com cerca de 10% de caracteres alterados e 30% com cerca de 25% alterados. A Fase 1 não recebe uma segunda corrupção durante o treinamento.
