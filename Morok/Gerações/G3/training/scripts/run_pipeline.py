@@ -39,6 +39,72 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def load_jsonl_records(path: Path) -> list[dict]:
+    records: list[dict] = []
+    with path.open("r", encoding="utf-8") as stream:
+        for line_number, line in enumerate(stream, 1):
+            if not line.strip():
+                continue
+            item = json.loads(line)
+            if not isinstance(item, dict):
+                raise PipelineBlocked(f"{path}:{line_number}: each JSONL row must be an object")
+            records.append(item)
+    return records
+
+
+def normalize_text(value: str) -> str:
+    return " ".join(value.casefold().split())
+
+
+def validate_holdout_separation(corpus: Path, phase2_dataset: Path,
+                                phase3_curated: Path,
+                                acceptance_dataset: Path) -> None:
+    phase2_records = load_jsonl_records(phase2_dataset)
+    curated_records = load_jsonl_records(phase3_curated)
+    acceptance_records = load_jsonl_records(acceptance_dataset)
+    if not 500 <= len(curated_records) <= 1000:
+        raise PipelineBlocked(
+            f"phase-3 curated dataset must contain 500-1000 examples; got {len(curated_records)}"
+        )
+    if any(item.get("sensitive", False) or float(item.get("quality", 1.0)) < 1.0
+           for item in acceptance_records):
+        raise PipelineBlocked("acceptance cases must be non-sensitive and fully reviewed (quality=1.0)")
+
+    phase2_questions: set[str] = set()
+    for item in phase2_records:
+        if isinstance(item.get("question"), str):
+            phase2_questions.add(normalize_text(item["question"]))
+        for variant in item.get("question_variants", []):
+            if isinstance(variant, str):
+                phase2_questions.add(normalize_text(variant))
+    curated_questions: set[str] = set()
+    for item in curated_records:
+        if isinstance(item.get("question"), str):
+            curated_questions.add(normalize_text(item["question"]))
+        for variant in item.get("question_variants", []):
+            if isinstance(variant, str):
+                curated_questions.add(normalize_text(variant))
+
+    corpus_text = normalize_text(corpus.read_text(encoding="utf-8"))
+    for item in acceptance_records:
+        category = item.get("category")
+        question = normalize_text(str(item.get("question", "")))
+        answer = normalize_text(str(item.get("answer", "")))
+        if category == "phase1_denoising" and len(answer) >= 24 and answer in corpus_text:
+            raise PipelineBlocked(
+                f"phase-1 holdout target appears in the denoising corpus: {item.get('example_id')}"
+            )
+        if category == "phase2_mixed" and question in phase2_questions:
+            raise PipelineBlocked(
+                f"phase-2 holdout question appears in the SFT dataset: {item.get('example_id')}"
+            )
+        if category == "phase3_difficult":
+            if question in phase2_questions or question in curated_questions:
+                raise PipelineBlocked(
+                    f"phase-3 difficult holdout appears in a training dataset: {item.get('example_id')}"
+                )
+
+
 def load_acceptance_cases(path: Path, phase: str) -> list[str]:
     categories = {
         "phase1": {"phase1_denoising"},
@@ -152,27 +218,51 @@ def train_stage(name: str, dataset: Path, initial: Path | None, run_dir: Path,
     return model, best
 
 
-def review_template(acceptance_path: Path, phase: str, destination: Path) -> None:
+def review_template(acceptance_path: Path, phase: str, destination: Path,
+                    candidate_model: Path, baseline_model: Path | None) -> None:
     categories = {
         "phase1": {"phase1_denoising"},
         "phase2": {"phase2_mixed"},
         "phase3": {"phase3_basic", "phase3_difficult"},
     }[phase]
-    cases: list[tuple[str, str]] = []
-    with acceptance_path.open("r", encoding="utf-8") as source:
-        for line in source:
-            if not line.strip():
-                continue
-            item = json.loads(line)
-            if item.get("category") in categories:
-                cases.append((item["example_id"], item["category"]))
+    cases: list[str] = []
+    for item in load_jsonl_records(acceptance_path):
+        if item.get("category") in categories:
+            cases.append(item["example_id"])
     destination.parent.mkdir(parents=True, exist_ok=True)
     with destination.open("w", encoding="utf-8", newline="\n") as stream:
+        stream.write(f"# acceptance_sha256={sha256(acceptance_path)}\n")
+        stream.write(f"# candidate_model_sha256={sha256(candidate_model)}\n")
+        baseline_hash = sha256(baseline_model) if baseline_model is not None else "none"
+        stream.write(f"# baseline_model_sha256={baseline_hash}\n")
         stream.write("# Revise cada resposta no relatorio correspondente; TODO nao e uma decisao valida.\n")
         stream.write("# Fase 1/2: substitua TODO por approved ou rejected.\n")
         stream.write("# Fase 3: phase3_basic = approved/regressed; phase3_difficult = improved/not_improved.\n")
-        for case_id, _category in cases:
+        for case_id in cases:
             stream.write(f"{case_id}\tTODO\n")
+
+
+def validate_review_manifest(review: Path, acceptance_path: Path,
+                              candidate_model: Path,
+                              baseline_model: Path | None) -> None:
+    expected = {
+        "acceptance_sha256": sha256(acceptance_path),
+        "candidate_model_sha256": sha256(candidate_model),
+        "baseline_model_sha256": sha256(baseline_model) if baseline_model else "none",
+    }
+    actual: dict[str, str] = {}
+    with review.open("r", encoding="utf-8") as stream:
+        for line in stream:
+            if not line.startswith("#") or "=" not in line:
+                continue
+            key, value = line[1:].strip().split("=", 1)
+            if key in expected:
+                actual[key] = value
+    if actual != expected:
+        raise PipelineBlocked(
+            f"review manifest {review} is stale or missing its integrity headers; "
+            "regenerate the template and review the current model"
+        )
 
 
 def approve_stage(phase: str, acceptance_path: Path, model: Path, report: Path,
@@ -187,10 +277,11 @@ def approve_stage(phase: str, acceptance_path: Path, model: Path, report: Path,
     result = run(command, allow_gate_failure=True)
     if not review.is_file():
         template = review.with_name(review.stem + ".template.tsv")
-        review_template(acceptance_path, phase, template)
+        review_template(acceptance_path, phase, template, model, baseline_model)
         raise PipelineBlocked(
             f"{phase}: human review required. Fill {template} and save it as {review}."
         )
+    validate_review_manifest(review, acceptance_path, model, baseline_model)
     if result != 0:
         raise PipelineBlocked(
             f"{phase}: acceptance failed or remains pending; inspect {report} and {review}."
@@ -244,11 +335,29 @@ def main() -> int:
             "phase3": args.phase3_review or review_dir / "phase3.tsv",
         }
 
+        validate_holdout_separation(
+            args.corpus, args.phase2_dataset,
+            args.phase3_curated_dataset, args.acceptance_dataset)
+
         denoising_dataset = run_dir / "phase1" / "denoising.jsonl"
         denoising_dataset.parent.mkdir(parents=True, exist_ok=True)
+        denoising_manifest = denoising_dataset.parent / "denoising-config.json"
+        denoising_config = {
+            "corpus_sha256": sha256(args.corpus),
+            "variants_per_sentence": 3,
+            "seed": args.seed,
+            "corruption_rate": 0.25,
+        }
+        if denoising_manifest.exists():
+            if json.loads(denoising_manifest.read_text(encoding="utf-8")) != denoising_config:
+                raise PipelineBlocked("denoising corpus/config changed; use a new --run-dir")
+        elif denoising_dataset.exists():
+            raise PipelineBlocked("denoising dataset exists without its config manifest")
         if not denoising_dataset.exists():
             run([str(args.prepare_denoising), str(args.corpus),
                  str(denoising_dataset), "3", str(args.seed), "0.25"])
+            denoising_manifest.write_text(
+                json.dumps(denoising_config, indent=2) + "\n", encoding="utf-8")
         model1, best1 = train_stage(
             "phase1", denoising_dataset, None, run_dir, args.train, args.export_checkpoint,
             epochs=30, learning_rate=1.0e-3, patience=5, seed=args.seed)
