@@ -649,6 +649,7 @@ std::string training_config_snapshot(const TrainingConfig& c) {
         << '|' << c.perturbation.nearby_key_weight
         << '|' << c.perturbation.accent_case_punctuation_weight
         << '|' << c.perturbation.repetition_spacing_weight
+        << '|' << c.question_corruption_rate
         << '|' << c.early_stopping_patience << '|' << c.early_stopping_min_delta
         << '|' << c.initial_weights_checkpoint.generic_string()
         << '|' << kMasterSystemPromptVersion << '|' << kMasterSystemPrompt;
@@ -830,6 +831,8 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
         config.label_smoothing >= 1.0 || config.variational_dropout < 0.0 ||
         config.variational_dropout >= 1.0 || config.maximum_gradient_norm <= 0.0 ||
         config.warmup_fraction < 0.0 || config.warmup_fraction >= 1.0 ||
+        !std::isfinite(config.question_corruption_rate) ||
+        config.question_corruption_rate < 0.0 || config.question_corruption_rate > 0.50 ||
         !std::isfinite(config.early_stopping_min_delta) ||
         config.early_stopping_min_delta < 0.0)
         throw std::invalid_argument("invalid G3 training configuration");
@@ -873,8 +876,13 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
             // Denoising examples already contain controlled corruption. Applying
             // the conversational perturbation again would shift the noise rate
             // and make the clean target unnecessarily ambiguous.
-            if (item.category != "denoising")
-                item.question = perturb_question(item.question, config.perturbation, expansion_rng);
+            if (item.category != "denoising") {
+                if (config.question_corruption_rate > 0.0)
+                    item.question = corrupt_text(item.question,
+                        config.question_corruption_rate, expansion_rng);
+                else
+                    item.question = perturb_question(item.question, config.perturbation, expansion_rng);
+            }
             train_examples.push_back(std::move(item));
         }
     }

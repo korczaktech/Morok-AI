@@ -24,7 +24,7 @@ void append_fp32_little_endian(const std::vector<float>& tensor,
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc < 4 || argc > 13) {
+    if (argc < 4 || argc > 15) {
         std::cerr << "Uso: morok-g3-train <dataset.jsonl> <metrics.jsonl> "
                      "<modelo.morok> [epocas] [seed] [--checkpoint=arquivo] "
                      "[--resume=arquivo] [--max-epochs-this-run=N] "
@@ -55,6 +55,12 @@ int main(int argc, char** argv) {
                 config.best_checkpoint_path = std::string(argument.substr(18U));
             } else if (argument.starts_with("--init-from-checkpoint=")) {
                 config.initial_weights_checkpoint = std::string(argument.substr(23U));
+            } else if (argument.starts_with("--learning-rate=")) {
+                config.learning_rate = std::stod(std::string(argument.substr(16U)));
+            } else if (argument.starts_with("--minimum-learning-rate=")) {
+                config.minimum_learning_rate = std::stod(std::string(argument.substr(24U)));
+            } else if (argument.starts_with("--question-corruption-rate=")) {
+                config.question_corruption_rate = std::stod(std::string(argument.substr(27U)));
             } else if (positional == 0U) {
                 config.epochs = static_cast<std::size_t>(std::stoull(std::string(argument)));
                 ++positional;

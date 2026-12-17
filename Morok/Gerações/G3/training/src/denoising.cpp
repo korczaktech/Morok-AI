@@ -86,6 +86,12 @@ void write(std::ofstream& out,const std::string& id,const std::string& group,
     if(!out)throw std::runtime_error("failed while writing denoising JSONL");
 }
 }
+std::string corrupt_text(const std::string& clean, double rate, std::mt19937_64& rng) {
+    if (!std::isfinite(rate) || rate < 0.05 || rate > 0.50)
+        throw std::invalid_argument("corruption rate must be between 0.05 and 0.50");
+    return corrupt(clean, rate, rng);
+}
+
 DenoisingReport prepare_denoising_dataset(const std::filesystem::path& corpus,
  const std::filesystem::path& output,const DenoisingConfig& cfg) {
     if(corpus.empty()||output.empty()||corpus.lexically_normal()==output.lexically_normal()||
