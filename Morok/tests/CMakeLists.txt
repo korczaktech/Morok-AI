@@ -316,6 +316,15 @@ morok_enable_sanitizers(morok_test_g3_evaluation)
 add_test(NAME g3.evaluation COMMAND morok_test_g3_evaluation)
 set_tests_properties(g3.evaluation PROPERTIES LABELS "g3;evaluation;generalization" TIMEOUT 180)
 
+# G3 practical gates enforce phase-specific holdouts and human review.
+add_executable(morok_test_g3_acceptance
+    ../Gerações/G3/training/tests/test_acceptance.cpp)
+target_link_libraries(morok_test_g3_acceptance
+    PRIVATE Morok::G3::Training Morok::G3::Inference morok_build_options)
+morok_enable_sanitizers(morok_test_g3_acceptance)
+add_test(NAME g3.acceptance COMMAND morok_test_g3_acceptance)
+set_tests_properties(g3.acceptance PROPERTIES LABELS "g3;acceptance;regression" TIMEOUT 180)
+
 if(TARGET morok_g3_train)
     add_test(NAME g3.training_cli
         COMMAND morok_g3_train
@@ -325,6 +334,12 @@ if(TARGET morok_g3_train)
             1 17)
     set_tests_properties(g3.training_cli PROPERTIES
         LABELS "g3;training;artifact" TIMEOUT 180)
+endif()
+
+if(TARGET morok_g3_accept)
+    add_test(NAME g3.acceptance_cli_usage COMMAND morok_g3_accept)
+    set_tests_properties(g3.acceptance_cli_usage PROPERTIES WILL_FAIL TRUE
+        LABELS "g3;acceptance;cli" TIMEOUT 30)
 endif()
 
 if(TARGET morok_g3_reinforce)

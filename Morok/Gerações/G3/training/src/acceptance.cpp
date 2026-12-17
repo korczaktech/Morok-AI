@@ -259,13 +259,12 @@ PracticalAcceptanceReport evaluate_practical(
             item.baseline_lexical_similarity =
                 lexical_similarity(item.expected, baseline_generated.text);
             if (item.category == "phase3_basic") {
+                const bool baseline_invalid = baseline_generated.text.empty() ||
+                    baseline_generated.repetition || baseline_generated.invalid_utf8 ||
+                    baseline_generated.output_limit;
                 item.regressed = item.lexical_similarity + config.regression_tolerance <
                                  item.baseline_lexical_similarity ||
-                                 (!invalid_result(item) && invalid_result(PracticalCaseResult{
-                                     .empty_response = baseline_generated.text.empty(),
-                                     .repetition_detected = baseline_generated.repetition,
-                                     .invalid_utf8 = baseline_generated.invalid_utf8,
-                                     .output_limit_reached = baseline_generated.output_limit}));
+                                 (invalid_result(item) && !baseline_invalid);
                 if (item.regressed) ++basic_regressions;
                 ++report.basic_cases;
             } else {

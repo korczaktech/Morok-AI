@@ -109,6 +109,7 @@ add_library(morok_g3_training STATIC
     Gerações/G3/training/src/trainer.cpp
     Gerações/G3/training/src/checkpoint.cpp
     Gerações/G3/training/src/evaluation.cpp
+    Gerações/G3/training/src/acceptance.cpp
 )
 add_library(Morok::G3::Training ALIAS morok_g3_training)
 target_compile_features(morok_g3_training PUBLIC cxx_std_20)
@@ -228,6 +229,11 @@ if(MOROK_BUILD_APPS)
     set_target_properties(morok_g3_evaluate PROPERTIES OUTPUT_NAME "morok-g3-evaluate")
     morok_enable_sanitizers(morok_g3_evaluate)
 
+    add_executable(morok_g3_accept Gerações/G3/training/apps/accept.cpp)
+    target_link_libraries(morok_g3_accept PRIVATE Morok::G3::Training Morok::G3::Inference morok_build_options)
+    set_target_properties(morok_g3_accept PROPERTIES OUTPUT_NAME "morok-g3-accept")
+    morok_enable_sanitizers(morok_g3_accept)
+
     add_executable(morok_g3_analyze Gerações/G3/training/apps/analyze_answers.cpp)
     target_link_libraries(morok_g3_analyze PRIVATE Morok::G3::Training Morok::G3::Inference Morok::G3::Neural morok_build_options)
     set_target_properties(morok_g3_analyze PROPERTIES OUTPUT_NAME "morok-g3-analyze")
@@ -297,7 +303,7 @@ endif()
 if(MOROK_BUILD_APPS)
     install(TARGETS morok_cli morok_convert morok_evaluate morok_train_cli
         morok_train morok_benchmark morok_generate morok_reinforce morok_complete morok_g1_profile_evaluate
-        morok_g2_tsukuyomi_train morok_g2_tsukuyomi_generate morok_g3_prepare_denoising morok_g3_train morok_g3_evaluate morok_g3_analyze morok_g3_reinforce morok_g3_generate morok_g3_quantize RUNTIME DESTINATION bin)
+        morok_g2_tsukuyomi_train morok_g2_tsukuyomi_generate morok_g3_prepare_denoising morok_g3_train morok_g3_evaluate morok_g3_accept morok_g3_analyze morok_g3_reinforce morok_g3_generate morok_g3_quantize RUNTIME DESTINATION bin)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         install(TARGETS morok_server RUNTIME DESTINATION bin)
     endif()
