@@ -37,6 +37,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Test G3 semantic paraphrase tooling
+        run: |
+          python3 -m unittest discover -s "Morok/Gerações/G3/training/dataset" -p "test_linguistic_augmentation.py" -v
+
       - name: Install build dependencies
         run: |
           sudo apt-get update
