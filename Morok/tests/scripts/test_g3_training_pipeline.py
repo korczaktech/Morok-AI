@@ -10,6 +10,11 @@ SPEC = importlib.util.spec_from_file_location("prepare_refinement", SCRIPT)
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
+PIPELINE_SCRIPT = SCRIPT.parent / "run_pipeline.py"
+PIPELINE_SPEC = importlib.util.spec_from_file_location("run_pipeline", PIPELINE_SCRIPT)
+PIPELINE = importlib.util.module_from_spec(PIPELINE_SPEC)
+PIPELINE_SPEC.loader.exec_module(PIPELINE)
+
 
 def record(identifier: str, source: str) -> dict:
     return {
@@ -46,6 +51,84 @@ class PrepareRefinementTests(unittest.TestCase):
             replay.write_text(json.dumps(record("r0", "phase2-replay:approved")) + "\n", encoding="utf-8")
             with self.assertRaises(ValueError):
                 MODULE.prepare(curated, replay, output)
+
+
+
+class PipelineIntegrityTests(unittest.TestCase):
+    def test_holdout_separation_rejects_training_overlap(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            corpus = root / "corpus.txt"
+            phase2 = root / "phase2.jsonl"
+            curated = root / "curated.jsonl"
+            acceptance = root / "acceptance.jsonl"
+            corpus.write_text("conteudo de treinamento sem a frase alvo externa", encoding="utf-8")
+
+            training = [record("train-known", "sft")]
+            training[0]["question"] = "pergunta que ja foi treinada"
+            phase2.write_text(json.dumps(training[0]) + "\n", encoding="utf-8")
+
+            curated_records = [record(f"curated-{i}", "curated") for i in range(500)]
+            curated.write_text("".join(json.dumps(item) + "\n" for item in curated_records), encoding="utf-8")
+
+            cases = []
+            for i in range(20):
+                item = record(f"p1-{i}", "acceptance")
+                item["category"] = "phase1_denoising"
+                item["question"] = f"entrada corrompida independente {i}"
+                item["answer"] = f"frase limpa independente para teste externo numero {i}"
+                cases.append(item)
+            for i in range(30):
+                item = record(f"p2-{i}", "acceptance")
+                item["category"] = "phase2_mixed"
+                item["question"] = f"pergunta inedita de conversa {i}"
+                cases.append(item)
+            for i in range(30):
+                item = record(f"p3b-{i}", "acceptance")
+                item["category"] = "phase3_basic"
+                item["question"] = f"pergunta basica anterior {i}"
+                cases.append(item)
+            for i in range(20):
+                item = record(f"p3d-{i}", "acceptance")
+                item["category"] = "phase3_difficult"
+                item["question"] = f"pergunta dificil inedita {i}"
+                cases.append(item)
+            acceptance.write_text("".join(json.dumps(item) + "\n" for item in cases), encoding="utf-8")
+            PIPELINE.validate_holdout_separation(corpus, phase2, curated, acceptance)
+
+            cases[0]["question"] = "pergunta que ja foi treinada"
+            acceptance.write_text("".join(json.dumps(item) + "\n" for item in cases), encoding="utf-8")
+            with self.assertRaises(PIPELINE.PipelineBlocked):
+                PIPELINE.validate_holdout_separation(corpus, phase2, curated, acceptance)
+
+    def test_review_template_is_bound_to_model_and_acceptance_hashes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            acceptance = root / "acceptance.jsonl"
+            model = root / "candidate.morok"
+            baseline = root / "baseline.morok"
+            review = root / "phase3.template.tsv"
+            cases = []
+            for category, count, prefix in (
+                ("phase3_basic", 30, "basic"),
+                ("phase3_difficult", 20, "difficult"),
+            ):
+                for i in range(count):
+                    item = record(f"{prefix}-{i}", "acceptance")
+                    item["category"] = category
+                    cases.append(item)
+            acceptance.write_text("".join(json.dumps(item) + "\n" for item in cases), encoding="utf-8")
+            model.write_bytes(b"candidate")
+            baseline.write_bytes(b"baseline")
+            PIPELINE.review_template(acceptance, "phase3", review, model, baseline)
+            contents = review.read_text(encoding="utf-8")
+            self.assertIn(f"# acceptance_sha256={PIPELINE.sha256(acceptance)}", contents)
+            self.assertIn(f"# candidate_model_sha256={PIPELINE.sha256(model)}", contents)
+            self.assertEqual(sum("\tTODO" in line for line in contents.splitlines()), 50)
+            PIPELINE.validate_review_manifest(review, acceptance, model, baseline)
+            model.write_bytes(b"changed-candidate")
+            with self.assertRaises(PIPELINE.PipelineBlocked):
+                PIPELINE.validate_review_manifest(review, acceptance, model, baseline)
 
 
 if __name__ == "__main__":
