@@ -75,7 +75,7 @@ def promote(manifest: Path, review: Path, output: Path) -> tuple[int, int]:
             candidate = unicodedata.normalize("NFC", text).strip()
             candidate_key = normalize(candidate)
             too_similar = any(
-                difflib.SequenceMatcher(None, candidate_key, prior, autojunk=False).ratio() >= 0.92
+                difflib.SequenceMatcher(None, candidate_key, prior, autojunk=False).ratio() >= 0.98
                 for prior in group_seen
             )
             if not candidate_key or candidate_key in seen or too_similar:
