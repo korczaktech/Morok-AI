@@ -149,25 +149,26 @@ def train_stage(name: str, dataset: Path, initial: Path | None, run_dir: Path,
 
 
 def review_template(acceptance_path: Path, phase: str, destination: Path) -> None:
-    ids = load_acceptance_cases(acceptance_path, phase)
+    categories = {
+        "phase1": {"phase1_denoising"},
+        "phase2": {"phase2_mixed"},
+        "phase3": {"phase3_basic", "phase3_difficult"},
+    }[phase]
+    cases: list[tuple[str, str]] = []
+    with acceptance_path.open("r", encoding="utf-8") as source:
+        for line in source:
+            if not line.strip():
+                continue
+            item = json.loads(line)
+            if item.get("category") in categories:
+                cases.append((item["example_id"], item["category"]))
     destination.parent.mkdir(parents=True, exist_ok=True)
-    status = "TODO"
     with destination.open("w", encoding="utf-8", newline="\n") as stream:
-        stream.write("# Revise cada resposta no relatorio correspondente.\n")
-        stream.write("# Fase 1/2: approved ou rejected.\n")
+        stream.write("# Revise cada resposta no relatorio correspondente; TODO nao e uma decisao valida.\n")
+        stream.write("# Fase 1/2: substitua TODO por approved ou rejected.\n")
         stream.write("# Fase 3: phase3_basic = approved/regressed; phase3_difficult = improved/not_improved.\n")
-        for case_id in ids:
-            if phase == "phase3":
-                # The category is needed to select the valid phase-3 decision vocabulary.
-                with acceptance_path.open("r", encoding="utf-8") as source:
-                    for line in source:
-                        if not line.strip():
-                            continue
-                        item = json.loads(line)
-                        if item["example_id"] == case_id:
-                            status = "approved" if item["category"] == "phase3_basic" else "improved"
-                            break
-            stream.write(f"{case_id}\t{status}\n")
+        for case_id, _category in cases:
+            stream.write(f"{case_id}\tTODO\n")
 
 
 def approve_stage(phase: str, acceptance_path: Path, model: Path, report: Path,

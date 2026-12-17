@@ -30,8 +30,8 @@ int main(int argc, char** argv) {
                 throw std::invalid_argument("phase3 requires the approved phase-2 baseline model");
             (void)morok::g3::training::load_fp32_model_weights(argv[5], baseline);
             baseline_ptr = &baseline;
-        } else if (argc >= 6) {
-            throw std::invalid_argument("baseline model is only accepted for phase3");
+        } else if (argc > 6) {
+            throw std::invalid_argument("phase1/phase2 accept at most one review manifest");
         }
 
         auto report = morok::g3::training::evaluate_practical(
