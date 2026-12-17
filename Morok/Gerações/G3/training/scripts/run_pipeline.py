@@ -358,7 +358,6 @@ def promote(best: Path, approved: Path) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepare-denoising", type=Path, required=True)
-    parser.add_argument("--prepare-sft", type=Path, required=True)
     parser.add_argument("--prepare-replay", type=Path, required=True)
     parser.add_argument("--train", type=Path, required=True)
     parser.add_argument("--accept", type=Path, required=True)

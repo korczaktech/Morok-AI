@@ -188,7 +188,6 @@ Execute o ciclo:
 ```sh
 python3 Morok/Gerações/G3/training/scripts/run_pipeline.py \
   --prepare-denoising Morok/build/morok-g3-prepare-denoising \
-  --prepare-sft Morok/Gerações/G3/training/scripts/prepare_sft_dataset.py \
   --prepare-replay Morok/build/morok-g3-prepare-replay \
   --export-checkpoint Morok/build/morok-g3-export-checkpoint \
   --train Morok/build/morok-g3-train \

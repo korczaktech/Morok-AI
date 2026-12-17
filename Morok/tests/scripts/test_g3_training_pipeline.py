@@ -83,7 +83,8 @@ class PipelineIntegrityTests(unittest.TestCase):
             self.assertEqual(report["training_examples"], 1)
             self.assertEqual(report["excluded_pending_review"], 1)
             self.assertEqual(report["excluded_low_quality"], 1)
-            self.assertEqual(len(SFT_FILTER.load_jsonl_records(output)), 1)
+            with output.open("r", encoding="utf-8") as stream:
+                self.assertEqual(sum(1 for line in stream if line.strip()), 1)
 
     def test_holdout_separation_rejects_training_overlap(self):
         with tempfile.TemporaryDirectory() as directory:
