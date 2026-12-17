@@ -210,6 +210,12 @@ O pipeline gera um checkpoint `.approved.g3ckpt` por fase. O modelo final `.moro
 
 Na Fase 2 e na Fase 3, `--question-corruption-rate=0.25` gera uma mistura determinística por seed: 40% de perguntas limpas, 30% com cerca de 10% de caracteres alterados e 30% com cerca de 25% alterados. A Fase 1 não recebe uma segunda corrupção durante o treinamento.
 
+## Expansão semântica do corpus antes do Colab
+
+Antes do treino de denoising, execute a expansão semântica documentada em `dataset/README.md`. O padrão gera 40 paráfrases por sentença (configurável entre 30 e 50) com API compatível com OpenAI. O processo grava manifesto JSONL e TSV de revisão, sem aprovar automaticamente nenhuma candidata.
+
+Depois da revisão humana, o promotor gera `phase1_corpus_ptbr_v2_expanded_approved.txt`. O notebook de Colab usa exclusivamente esse arquivo aprovado; ele não volta silenciosamente ao corpus original. Só depois da promoção o preparador C++ injeta ruído ortográfico, com 3 variantes, seed 42 e taxa 0.25. A geração semântica nunca é misturada ao binário de corrupção.
+
 ## Treinamento no Google Colab
 
 O treinamento experimental da Fase 1 pode ser executado no Google Colab pelo notebook:
