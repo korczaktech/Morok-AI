@@ -169,7 +169,7 @@ O status lexical é apenas uma triagem automatizada. Não é uma prova de verdad
 O script `scripts/run_pipeline.py` coordena as três fases e só promove um checkpoint depois da aprovação automática e da revisão humana. O RL não é chamado pelo script.
 
 Pré-requisitos de dados:
-- Corpus em português para o denoising.
+- Corpus textual pt-BR para o denoising: `Morok/Gerações/G3/training/dataset/phase1_corpus_ptbr_v1.txt` (395 sentenças originais; detalhes e comando de preparação em `dataset/README.md`).
 - Dataset SFT da Fase 2.
 - Dataset curado da Fase 3 com 500 a 1.000 exemplos difíceis revisados.
 - Um único JSONL de aceitação independente com 20 casos `phase1_denoising`, 30 `phase2_mixed`, 30 `phase3_basic` e 20 `phase3_difficult`.
@@ -192,7 +192,7 @@ python3 Morok/Gerações/G3/training/scripts/run_pipeline.py \
   --export-checkpoint Morok/build/morok-g3-export-checkpoint \
   --train Morok/build/morok-g3-train \
   --accept Morok/build/morok-g3-accept \
-  --corpus caminho/para/corpus-ptbr.txt \
+  --corpus Morok/Gerações/G3/training/dataset/phase1_corpus_ptbr_v1.txt \
   --phase2-dataset Morok/Gerações/G3/training/dataset/g3_ptbr_v1.jsonl \
   --phase3-curated-dataset caminho/para/phase3-curated.jsonl \
   --acceptance-dataset caminho/para/g3-acceptance.jsonl \
