@@ -901,7 +901,6 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
     std::size_t epochs_without_improvement = 0U;
     std::size_t best_epoch = 0U;
     bool stopped_in_checkpoint = false;
-    bool has_best_checkpoint = false;
     bool has_best_model_weights = false;
     std::vector<float> best_model_weights;
     G3TrainingCheckpoint best_checkpoint;
@@ -952,7 +951,6 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
             if (!best_loaded)
                 throw std::runtime_error("G3 resume requires its matching best-validation checkpoint");
             best_checkpoint = *best_loaded.value_if();
-            has_best_checkpoint = true;
             best_model_weights = best_checkpoint.model_weights;
             has_best_model_weights = !best_model_weights.empty();
         }
@@ -1076,7 +1074,6 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
                 best_validation_loss, epochs_without_improvement, best_epoch, should_stop);
             if (improved) {
                 best_checkpoint = checkpoint;
-                has_best_checkpoint = true;
                 if (!best_checkpoint_destination.empty()) {
                     const auto best_saved = save_training_checkpoint_atomic(
                         best_checkpoint_destination, best_checkpoint);
