@@ -652,6 +652,7 @@ std::string training_config_snapshot(const TrainingConfig& c) {
         << '|' << c.perturbation.repetition_spacing_weight
         << '|' << c.question_corruption_rate
         << '|' << c.early_stopping_patience << '|' << c.early_stopping_min_delta
+        << '|' << c.overfit_patience << '|' << c.overfit_min_delta
         << '|' << c.initial_weights_checkpoint.generic_string()
         << '|' << kMasterSystemPromptVersion << '|' << kMasterSystemPrompt;
     return out.str();
@@ -689,10 +690,16 @@ bool restore_rng(std::string_view state, std::mt19937_64& rng) {
 }
 
 std::vector<std::byte> serialize_early_stopping_state(
-    double best_loss, std::size_t stale_epochs, std::size_t best_epoch, bool stopped) {
+    double best_loss, std::size_t stale_epochs, std::size_t best_epoch,
+    bool stopped, std::size_t overfit_stale_epochs,
+    bool has_previous_metrics, double previous_training_loss,
+    double previous_validation_loss, bool stopped_by_overfit) {
     std::ostringstream out;
-    out << std::setprecision(17) << "g3-early-stop-v1 " << best_loss << ' '
-        << stale_epochs << ' ' << best_epoch << ' ' << (stopped ? 1 : 0);
+    out << std::setprecision(17) << "g3-early-stop-v2 " << best_loss << ' '
+        << stale_epochs << ' ' << best_epoch << ' ' << (stopped ? 1 : 0) << ' '
+        << overfit_stale_epochs << ' ' << (has_previous_metrics ? 1 : 0) << ' '
+        << previous_training_loss << ' ' << previous_validation_loss << ' '
+        << (stopped_by_overfit ? 1 : 0);
     const auto value = out.str();
     std::vector<std::byte> bytes;
     bytes.reserve(value.size());
@@ -700,9 +707,12 @@ std::vector<std::byte> serialize_early_stopping_state(
     return bytes;
 }
 
-bool restore_early_stopping_state(const std::vector<std::byte>& bytes,
-                                  double& best_loss, std::size_t& stale_epochs,
-                                  std::size_t& best_epoch, bool& stopped) {
+bool restore_early_stopping_state(
+    const std::vector<std::byte>& bytes, double& best_loss,
+    std::size_t& stale_epochs, std::size_t& best_epoch, bool& stopped,
+    std::size_t& overfit_stale_epochs, bool& has_previous_metrics,
+    double& previous_training_loss, double& previous_validation_loss,
+    bool& stopped_by_overfit) {
     if (bytes.empty()) return false;
     std::string value;
     value.reserve(bytes.size());
@@ -711,11 +721,31 @@ bool restore_early_stopping_state(const std::vector<std::byte>& bytes,
     std::istringstream in(value);
     std::string version;
     int stopped_value = 0;
-    in >> version >> best_loss >> stale_epochs >> best_epoch >> stopped_value;
-    if (!in || version != "g3-early-stop-v1" || !std::isfinite(best_loss) ||
-        best_loss < 0.0 || stopped_value < 0 || stopped_value > 1)
+    if (!(in >> version >> best_loss >> stale_epochs >> best_epoch >> stopped_value) ||
+        !std::isfinite(best_loss) || best_loss < 0.0 ||
+        stopped_value < 0 || stopped_value > 1)
         return false;
     stopped = stopped_value != 0;
+    if (version == "g3-early-stop-v1") {
+        overfit_stale_epochs = 0U;
+        has_previous_metrics = false;
+        previous_training_loss = 0.0;
+        previous_validation_loss = 0.0;
+        stopped_by_overfit = false;
+        return true;
+    }
+    int has_previous_value = 0, overfit_stopped_value = 0;
+    if (version != "g3-early-stop-v2" ||
+        !(in >> overfit_stale_epochs >> has_previous_value >>
+          previous_training_loss >> previous_validation_loss >> overfit_stopped_value) ||
+        has_previous_value < 0 || has_previous_value > 1 ||
+        overfit_stopped_value < 0 || overfit_stopped_value > 1 ||
+        !std::isfinite(previous_training_loss) ||
+        !std::isfinite(previous_validation_loss) ||
+        previous_training_loss < 0.0 || previous_validation_loss < 0.0)
+        return false;
+    has_previous_metrics = has_previous_value != 0;
+    stopped_by_overfit = overfit_stopped_value != 0;
     return true;
 }
 
@@ -835,7 +865,9 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
         !std::isfinite(config.question_corruption_rate) ||
         config.question_corruption_rate < 0.0 || config.question_corruption_rate > 0.50 ||
         !std::isfinite(config.early_stopping_min_delta) ||
-        config.early_stopping_min_delta < 0.0)
+        config.early_stopping_min_delta < 0.0 ||
+        !std::isfinite(config.overfit_min_delta) ||
+        config.overfit_min_delta < 0.0)
         throw std::invalid_argument("invalid G3 training configuration");
     if (dataset.examples.empty()) throw std::invalid_argument("G3 dataset is empty");
     if (config.resume_from_checkpoint.empty() &&
@@ -898,6 +930,11 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
     double best_validation_loss = std::numeric_limits<double>::infinity();
     std::size_t epochs_without_improvement = 0U;
     std::size_t best_epoch = 0U;
+    std::size_t overfit_stale_epochs = 0U;
+    bool has_previous_metrics = false;
+    double previous_training_loss = 0.0;
+    double previous_validation_loss = 0.0;
+    bool stopped_by_overfit = false;
     bool stopped_in_checkpoint = false;
     bool has_best_model_weights = false;
     std::vector<float> best_model_weights;
@@ -932,7 +969,8 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
             !restore_rng(checkpoint.cpp_rng_state, rng) ||
             !restore_early_stopping_state(checkpoint.training_history,
                 best_validation_loss, epochs_without_improvement, best_epoch,
-                stopped_in_checkpoint))
+                stopped_in_checkpoint, overfit_stale_epochs, has_previous_metrics,
+                previous_training_loss, previous_validation_loss, stopped_by_overfit))
             throw std::runtime_error("G3 checkpoint resume state does not match this training run");
         const auto restored = restore_g3_model_weights(checkpoint.model_weights, backend);
         if (!restored) throw std::runtime_error("G3 checkpoint model weights could not be restored");
@@ -959,6 +997,7 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
             if (!best_restored)
                 throw std::runtime_error("completed G3 checkpoint best weights could not be restored");
             report.early_stopped = stopped_in_checkpoint;
+            report.overfit_stopped = stopped_by_overfit;
             report.best_epoch = best_epoch;
             return report;
         }
@@ -1021,6 +1060,11 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
         if (validation_seen == 0U)
             throw std::runtime_error("group split produced an empty validation set");
         validation_loss /= static_cast<double>(validation_seen);
+        const bool overfit_signal = has_previous_metrics &&
+            train_loss + config.overfit_min_delta < previous_training_loss &&
+            validation_loss > previous_validation_loss + config.overfit_min_delta;
+        if (overfit_signal) ++overfit_stale_epochs;
+        else overfit_stale_epochs = 0U;
         const bool improved = !std::isfinite(best_validation_loss) ||
             validation_loss + config.early_stopping_min_delta < best_validation_loss;
         if (improved) {
@@ -1032,8 +1076,14 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
         } else if (config.early_stopping_patience > 0U) {
             ++epochs_without_improvement;
         }
-        const bool should_stop = config.early_stopping_patience > 0U &&
-            epochs_without_improvement >= config.early_stopping_patience;
+        const bool overfit_stop = config.overfit_patience > 0U &&
+            overfit_stale_epochs >= config.overfit_patience;
+        const bool should_stop = (config.early_stopping_patience > 0U &&
+            epochs_without_improvement >= config.early_stopping_patience) || overfit_stop;
+        if (overfit_stop) {
+            stopped_by_overfit = true;
+            report.overfit_stopped = true;
+        }
         EpochMetrics metrics{epoch, train_loss, validation_loss, seen,
                              validation_seen, seen, last_norm, max_norm};
         report.epochs.push_back(metrics);
@@ -1079,7 +1129,8 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
             checkpoint.test_split = widen_indices(report.splits.test);
             checkpoint.cpp_rng_state = serialize_rng(rng);
             checkpoint.training_history = serialize_early_stopping_state(
-                best_validation_loss, epochs_without_improvement, best_epoch, should_stop);
+                best_validation_loss, epochs_without_improvement, best_epoch, should_stop,
+                overfit_stale_epochs, true, train_loss, validation_loss, overfit_stop);
             if (improved) {
                 best_checkpoint = checkpoint;
                 if (!best_checkpoint_destination.empty()) {
@@ -1092,6 +1143,9 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
             const auto saved = save_training_checkpoint_atomic(checkpoint_destination, checkpoint);
             if (!saved) throw std::runtime_error("failed to persist G3 epoch checkpoint");
         }
+        previous_training_loss = train_loss;
+        previous_validation_loss = validation_loss;
+        has_previous_metrics = true;
         if (should_stop) {
             report.early_stopped = true;
             break;

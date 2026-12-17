@@ -60,6 +60,9 @@ struct TrainingConfig final {
     // Early stopping is based only on validation loss. Zero disables it.
     std::size_t early_stopping_patience{5U};
     double early_stopping_min_delta{1.0e-4};
+    // Stop when training loss improves while validation loss worsens for N epochs.
+    std::size_t overfit_patience{2U};
+    double overfit_min_delta{1.0e-4};
     std::filesystem::path best_checkpoint_path;
     // Load only model weights from an earlier phase; optimizer state starts fresh.
     std::filesystem::path initial_weights_checkpoint;
@@ -93,6 +96,7 @@ struct TrainingReport final {
     std::size_t completed_epochs{0};
     bool resumed{false};
     bool early_stopped{false};
+    bool overfit_stopped{false};
     std::size_t best_epoch{0U};
 };
 

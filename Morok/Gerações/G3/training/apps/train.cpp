@@ -24,7 +24,7 @@ void append_fp32_little_endian(const std::vector<float>& tensor,
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc < 4 || argc > 16) {
+    if (argc < 4 || argc > 18) {
         std::cerr << "Uso: morok-g3-train <dataset.jsonl> <metrics.jsonl> "
                      "<modelo.morok> [epocas] [seed] [--checkpoint=arquivo] "
                      "[--resume=arquivo] [--max-epochs-this-run=N] "
@@ -63,6 +63,11 @@ int main(int argc, char** argv) {
                 config.minimum_learning_rate = std::stod(std::string(argument.substr(24U)));
             } else if (argument.starts_with("--question-corruption-rate=")) {
                 config.question_corruption_rate = std::stod(std::string(argument.substr(27U)));
+            } else if (argument.starts_with("--overfit-patience=")) {
+                config.overfit_patience = static_cast<std::size_t>(
+                    std::stoull(std::string(argument.substr(19U))));
+            } else if (argument.starts_with("--overfit-min-delta=")) {
+                config.overfit_min_delta = std::stod(std::string(argument.substr(20U)));
             } else if (positional == 0U) {
                 config.epochs = static_cast<std::size_t>(std::stoull(std::string(argument)));
                 ++positional;
@@ -122,6 +127,7 @@ int main(int argc, char** argv) {
         std::cout << "{\"completed_epochs\":" << report.completed_epochs
                   << ",\"best_epoch\":" << report.best_epoch
                   << ",\"early_stopped\":" << (report.early_stopped ? "true" : "false")
+                  << ",\"overfit_stopped\":" << (report.overfit_stopped ? "true" : "false")
                   << ",\"resumed\":" << (report.resumed ? "true" : "false")
                   << ",\"optimizer_steps\":" << report.optimizer_steps << "}\n";
         std::cout << "Modelo salvo: " << argv[3] << '\n';
