@@ -63,6 +63,10 @@ jobs:
         run: |
           python3 "Morok/Gerações/G3/training/dataset/validate_corpus.py" "Morok/Gerações/G3/training/dataset/g3_ptbr_v1.jsonl"
 
+      - name: Test semantic paraphrase generation and review gate
+        run: |
+          python3 -m unittest discover -s "Morok/Gerações/G3/training/dataset" -p "test_linguistic_augmentation.py" -v
+
       - name: Configure existing Morok motor
         working-directory: Morok
         run: >-
