@@ -231,6 +231,11 @@ set_tests_properties(acceptance.seven_subsystems
 
 
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
+
+add_test(NAME g3.pipeline_dataset_preparation
+    COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/scripts/test_g3_training_pipeline.py)
+set_tests_properties(g3.pipeline_dataset_preparation PROPERTIES
+    LABELS "g3;pipeline;dataset" TIMEOUT 30)
 add_test(NAME architecture.generation_isolation
     COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/scripts/test_generation_isolation.py)
 set_tests_properties(architecture.generation_isolation PROPERTIES LABELS "architecture;isolation" TIMEOUT 30)

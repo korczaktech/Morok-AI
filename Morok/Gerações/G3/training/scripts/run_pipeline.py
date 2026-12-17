@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""Run the three-stage G3 supervised cycle with explicit acceptance gates."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+PREPARE_REFINEMENT = SCRIPT_DIR / "prepare_refinement.py"
+
+
+class PipelineBlocked(RuntimeError):
+    pass
+
+
+def run(command: list[str], *, allow_gate_failure: bool = False) -> int:
+    print("+ " + " ".join(str(part) for part in command), flush=True)
+    completed = subprocess.run(command, check=False)
+    if completed.returncode != 0 and not allow_gate_failure:
+        raise PipelineBlocked(
+            f"command failed with exit code {completed.returncode}: {command[0]}"
+        )
+    return completed.returncode
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def load_acceptance_cases(path: Path, phase: str) -> list[str]:
+    categories = {
+        "phase1": {"phase1_denoising"},
+        "phase2": {"phase2_mixed"},
+        "phase3": {"phase3_basic", "phase3_difficult"},
+    }[phase]
+    ids: list[str] = []
+    with path.open("r", encoding="utf-8") as stream:
+        for line_number, line in enumerate(stream, 1):
+            if not line.strip():
+                continue
+            item = json.loads(line)
+            if item.get("category") in categories:
+                ids.append(item["example_id"])
+    expected = {"phase1": 20, "phase2": 30, "phase3": 50}[phase]
+    if len(ids) != expected:
+        raise PipelineBlocked(
+            f"{phase} acceptance suite requires {expected} cases; found {len(ids)}"
+        )
+    if len(set(ids)) != len(ids):
+        raise PipelineBlocked(f"{phase} acceptance suite contains duplicate example_id values")
+    return ids
+
+
+def stage_config(dataset: Path, initial: Path | None, epochs: int,
+                 learning_rate: float, patience: int, seed: int) -> dict:
+    return {
+        "dataset_sha256": sha256(dataset),
+        "initial_checkpoint": str(initial.resolve()) if initial else None,
+        "epochs": epochs,
+        "learning_rate": learning_rate,
+        "minimum_learning_rate": 1.0e-5,
+        "early_stopping_patience": patience,
+        "early_stopping_min_delta": 1.0e-4,
+        "seed": seed,
+    }
+
+
+def train_stage(name: str, dataset: Path, initial: Path | None, run_dir: Path,
+                train_executable: Path, epochs: int, learning_rate: float,
+                patience: int, seed: int) -> tuple[Path, Path]:
+    stage_dir = run_dir / name
+    stage_dir.mkdir(parents=True, exist_ok=True)
+    model = stage_dir / f"{name}.morok"
+    last = stage_dir / f"{name}.last.g3ckpt"
+    best = stage_dir / f"{name}.best.g3ckpt"
+    metrics = stage_dir / f"{name}.metrics.jsonl"
+    manifest = stage_dir / "run-config.json"
+    config = stage_config(dataset, initial, epochs, learning_rate, patience, seed)
+
+    if model.exists() and best.exists() and manifest.exists():
+        if json.loads(manifest.read_text(encoding="utf-8")) != config:
+            raise PipelineBlocked(
+                f"{name} artifacts exist with a different config; use a new --run-dir"
+            )
+        print(f"{name}: reusing completed artifacts; no retraining.", flush=True)
+        return model, best
+    if any(path.exists() for path in (model, last, best, manifest)):
+        raise PipelineBlocked(
+            f"{name} has partial artifacts; inspect them or use a new --run-dir"
+        )
+
+    command = [
+        str(train_executable), str(dataset), str(metrics), str(model),
+        str(epochs), str(seed),
+        f"--checkpoint={last}",
+        f"--best-checkpoint={best}",
+        f"--early-stopping-patience={patience}",
+        "--early-stopping-min-delta=0.0001",
+        f"--learning-rate={learning_rate}",
+        "--minimum-learning-rate=0.00001",
+    ]
+    if initial is not None:
+        command.append(f"--init-from-checkpoint={initial}")
+    run(command)
+    if not model.is_file() or not best.is_file():
+        raise PipelineBlocked(f"{name} did not produce its model and best checkpoint")
+    manifest.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+    return model, best
+
+
+def review_template(acceptance_path: Path, phase: str, destination: Path) -> None:
+    ids = load_acceptance_cases(acceptance_path, phase)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    status = "approved" if phase != "phase3" else "TODO"
+    with destination.open("w", encoding="utf-8", newline="\n") as stream:
+        stream.write("# Revise cada resposta no relatorio correspondente.\n")
+        stream.write("# Fase 1/2: approved ou rejected.\n")
+        stream.write("# Fase 3: phase3_basic = approved/regressed; phase3_difficult = improved/not_improved.\n")
+        for case_id in ids:
+            if phase == "phase3":
+                # The category is needed to select the valid phase-3 decision vocabulary.
+                with acceptance_path.open("r", encoding="utf-8") as source:
+                    for line in source:
+                        if not line.strip():
+                            continue
+                        item = json.loads(line)
+                        if item["example_id"] == case_id:
+                            status = "approved" if item["category"] == "phase3_basic" else "improved"
+                            break
+            stream.write(f"{case_id}\t{status}\n")
+
+
+def approve_stage(phase: str, acceptance_path: Path, model: Path, report: Path,
+                  review: Path, accept_executable: Path,
+                  baseline_model: Path | None = None) -> None:
+    command = [str(accept_executable), phase, str(acceptance_path),
+               str(model), str(report)]
+    if baseline_model is not None:
+        command.append(str(baseline_model))
+    if review.is_file():
+        command.append(str(review))
+    result = run(command, allow_gate_failure=True)
+    if not review.is_file():
+        template = review.with_name(review.stem + ".template.tsv")
+        review_template(acceptance_path, phase, template)
+        raise PipelineBlocked(
+            f"{phase}: human review required. Fill {template} and save it as {review}."
+        )
+    if result != 0:
+        raise PipelineBlocked(
+            f"{phase}: acceptance failed or remains pending; inspect {report} and {review}."
+        )
+
+
+def promote(best: Path, approved: Path) -> Path:
+    if not best.is_file():
+        raise PipelineBlocked(f"best checkpoint missing: {best}")
+    temporary = approved.with_suffix(approved.suffix + ".tmp")
+    shutil.copy2(best, temporary)
+    os.replace(temporary, approved)
+    return approved
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--prepare-denoising", type=Path, required=True)
+    parser.add_argument("--prepare-replay", type=Path, required=True)
+    parser.add_argument("--train", type=Path, required=True)
+    parser.add_argument("--accept", type=Path, required=True)
+    parser.add_argument("--corpus", type=Path, required=True)
+    parser.add_argument("--phase2-dataset", type=Path, required=True)
+    parser.add_argument("--phase3-curated-dataset", type=Path, required=True)
+    parser.add_argument("--acceptance-dataset", type=Path, required=True)
+    parser.add_argument("--run-dir", type=Path, required=True)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--phase1-review", type=Path)
+    parser.add_argument("--phase2-review", type=Path)
+    parser.add_argument("--phase3-review", type=Path)
+    args = parser.parse_args()
+
+    try:
+        for executable in (args.prepare_denoising, args.prepare_replay, args.train, args.accept):
+            if not executable.is_file():
+                raise PipelineBlocked(f"executable not found: {executable}")
+        for data in (args.corpus, args.phase2_dataset,
+                     args.phase3_curated_dataset, args.acceptance_dataset):
+            if not data.is_file():
+                raise PipelineBlocked(f"dataset/input file not found: {data}")
+        for phase in ("phase1", "phase2", "phase3"):
+            load_acceptance_cases(args.acceptance_dataset, phase)
+
+        run_dir = args.run_dir.resolve()
+        run_dir.mkdir(parents=True, exist_ok=True)
+        review_dir = run_dir / "review"
+        reviews = {
+            "phase1": args.phase1_review or review_dir / "phase1.tsv",
+            "phase2": args.phase2_review or review_dir / "phase2.tsv",
+            "phase3": args.phase3_review or review_dir / "phase3.tsv",
+        }
+
+        denoising_dataset = run_dir / "phase1" / "denoising.jsonl"
+        denoising_dataset.parent.mkdir(parents=True, exist_ok=True)
+        if not denoising_dataset.exists():
+            run([str(args.prepare_denoising), str(args.corpus),
+                 str(denoising_dataset), "3", str(args.seed), "0.25"])
+        model1, best1 = train_stage(
+            "phase1", denoising_dataset, None, run_dir, args.train,
+            epochs=30, learning_rate=1.0e-3, patience=5, seed=args.seed)
+        report1 = run_dir / "phase1" / "acceptance.jsonl"
+        approve_stage("phase1", args.acceptance_dataset, model1, report1,
+                      reviews["phase1"], args.accept)
+        approved1 = promote(best1, run_dir / "phase1" / "phase1.approved.g3ckpt")
+
+        model2, best2 = train_stage(
+            "phase2", args.phase2_dataset, approved1, run_dir, args.train,
+            epochs=50, learning_rate=5.0e-4, patience=5, seed=args.seed)
+        report2 = run_dir / "phase2" / "acceptance.jsonl"
+        approve_stage("phase2", args.acceptance_dataset, model2, report2,
+                      reviews["phase2"], args.accept)
+        approved2 = promote(best2, run_dir / "phase2" / "phase2.approved.g3ckpt")
+
+        replay = run_dir / "phase3" / "phase2-replay.jsonl"
+        phase3_dataset = run_dir / "phase3" / "phase3-curated-plus-replay.jsonl"
+        phase3_dataset.parent.mkdir(parents=True, exist_ok=True)
+        run([str(args.prepare_replay), str(args.phase2_dataset), str(approved2),
+             str(replay), "1.0", str(args.seed)])
+        run([sys.executable, str(PREPARE_REFINEMENT),
+             str(args.phase3_curated_dataset), str(replay), str(phase3_dataset)])
+
+        model3, best3 = train_stage(
+            "phase3", phase3_dataset, approved2, run_dir, args.train,
+            epochs=5, learning_rate=1.0e-4, patience=2, seed=args.seed)
+        report3 = run_dir / "phase3" / "acceptance.jsonl"
+        approve_stage("phase3", args.acceptance_dataset, model3, report3,
+                      reviews["phase3"], args.accept, baseline_model=model2)
+        approved3 = promote(best3, run_dir / "phase3" / "phase3.approved.g3ckpt")
+        print(f"PIPELINE APROVADO. Checkpoint final: {approved3}", flush=True)
+        print(f"Modelo final: {model3}", flush=True)
+        return 0
+    except (OSError, ValueError, PipelineBlocked, subprocess.SubprocessError) as exc:
+        print(f"PIPELINE BLOQUEADO: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
