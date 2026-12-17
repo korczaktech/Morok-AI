@@ -20,11 +20,13 @@ struct PracticalCaseResult final {
     std::string generated;
     double lexical_similarity{0.0};
     double keyword_recall{0.0};
+    double corruption_ratio{0.0};
     double baseline_lexical_similarity{0.0};
     bool empty_response{false};
     bool repetition_detected{false};
     bool invalid_utf8{false};
     bool output_limit_reached{false};
+    bool corruption_rate_valid{true};
     bool regressed{false};
     bool improved{false};
 };

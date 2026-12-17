@@ -6,6 +6,7 @@
 #include <unicode/uchar.h>
 #include <unicode/utf16.h>
 #include <unicode/unistr.h>
+#include <unicode/utf16.h>
 
 #include <algorithm>
 #include <array>
@@ -80,6 +81,37 @@ double lexical_similarity(const std::string& expected, const std::string& actual
     const auto denominator = std::max(lhs.size(), rhs.size());
     return std::clamp(1.0 - static_cast<double>(previous.back()) /
         static_cast<double>(denominator), 0.0, 1.0) * 100.0;
+}
+
+std::vector<UChar32> codepoints(const std::string& value) {
+    const UnicodeString text = UnicodeString::fromUTF8(value);
+    std::vector<UChar32> result;
+    result.reserve(static_cast<std::size_t>(text.countChar32()));
+    for (int32_t i = 0; i < text.length();) {
+        const UChar32 cp = text.char32At(i);
+        result.push_back(cp);
+        i += U16_LENGTH(cp);
+    }
+    return result;
+}
+
+double character_edit_ratio(const std::string& input, const std::string& target) {
+    const auto lhs = codepoints(input);
+    const auto rhs = codepoints(target);
+    const auto denominator = std::max(lhs.size(), rhs.size());
+    if (denominator == 0U) return 0.0;
+    std::vector<std::size_t> previous(rhs.size() + 1U), current(rhs.size() + 1U);
+    for (std::size_t j = 0; j <= rhs.size(); ++j) previous[j] = j;
+    for (std::size_t i = 1; i <= lhs.size(); ++i) {
+        current[0] = i;
+        for (std::size_t j = 1; j <= rhs.size(); ++j) {
+            current[j] = std::min({
+                previous[j] + 1U, current[j - 1U] + 1U,
+                previous[j - 1U] + (lhs[i - 1U] == rhs[j - 1U] ? 0U : 1U)});
+        }
+        previous.swap(current);
+    }
+    return static_cast<double>(previous.back()) / static_cast<double>(denominator);
 }
 
 double keyword_recall(const std::string& expected, const std::string& actual) {
@@ -221,7 +253,7 @@ PracticalAcceptanceReport evaluate_practical(
     if (phase == PracticalPhase::refinement) {
         const auto basic = std::count_if(selected.begin(), selected.end(),
             [&](std::size_t i) { return dataset.examples[i].category == "phase3_basic"; });
-        if (basic != 30)
+        if (static_cast<std::size_t>(basic) != 30U)
             throw std::invalid_argument("phase 3 acceptance requires exactly 30 phase3_basic cases");
         if (selected.size() - static_cast<std::size_t>(basic) != 20U)
             throw std::invalid_argument("phase 3 acceptance requires exactly 20 phase3_difficult cases");
@@ -254,6 +286,11 @@ PracticalAcceptanceReport evaluate_practical(
         item.output_limit_reached = generated.output_limit;
         item.lexical_similarity = lexical_similarity(item.expected, item.generated);
         item.keyword_recall = keyword_recall(item.expected, item.generated);
+        if (phase == PracticalPhase::denoising) {
+            item.corruption_ratio = character_edit_ratio(item.question, item.expected);
+            item.corruption_rate_valid = item.corruption_ratio >= 0.20 &&
+                                         item.corruption_ratio <= 0.30;
+        }
 
         if (phase == PracticalPhase::refinement) {
             const auto baseline_generated = generate_answer(*baseline, baseline_state,
@@ -282,7 +319,8 @@ PracticalAcceptanceReport evaluate_practical(
         const bool valid = !invalid_result(item);
         bool case_pass = valid;
         if (phase == PracticalPhase::denoising)
-            case_pass = case_pass && item.keyword_recall >= config.keyword_recall_threshold;
+            case_pass = case_pass && item.corruption_rate_valid &&
+                        item.keyword_recall >= config.keyword_recall_threshold;
         else if (phase == PracticalPhase::conversation)
             case_pass = case_pass && item.lexical_similarity >= config.lexical_threshold;
         else if (item.category == "phase3_basic")
@@ -315,6 +353,8 @@ PracticalAcceptanceReport evaluate_practical(
     switch (phase) {
         case PracticalPhase::denoising:
             report.automatic_pass = no_invalid &&
+                std::all_of(report.cases.begin(), report.cases.end(),
+                    [](const PracticalCaseResult& item) { return item.corruption_rate_valid; }) &&
                 report.mean_keyword_recall >= config.keyword_recall_threshold;
             break;
         case PracticalPhase::conversation:
@@ -429,6 +469,8 @@ void write_practical_acceptance_report(const std::filesystem::path& path,
             << "\",\"generated\":\"" << json_escape(item.generated)
             << "\",\"lexical_similarity\":" << item.lexical_similarity
             << ",\"keyword_recall\":" << item.keyword_recall
+            << ",\"corruption_ratio\":" << item.corruption_ratio
+            << ",\"corruption_rate_valid\":" << (item.corruption_rate_valid ? "true" : "false")
             << ",\"baseline_lexical_similarity\":" << item.baseline_lexical_similarity
             << ",\"empty_response\":" << (item.empty_response ? "true" : "false")
             << ",\"repetition_detected\":" << (item.repetition_detected ? "true" : "false")

@@ -39,7 +39,11 @@ void test_phase_case_counts_and_model_comparison() {
     PracticalAcceptanceConfig config;
     config.maximum_output_bytes = 4U;
 
-    const auto denoising = make_dataset(20U, "phase1_denoising");
+    auto denoising = make_dataset(20U, "phase1_denoising");
+    for (auto& item : denoising.examples) {
+        item.question = "abXdeYgZij";
+        item.answer = "abcdefghij";
+    }
     const auto phase1 = evaluate_practical(
         backend, denoising, PracticalPhase::denoising, nullptr, config);
     assert(phase1.expected_cases == 20U);
