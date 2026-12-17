@@ -3,12 +3,17 @@
 from __future__ import annotations
 import csv, json, tempfile, unittest
 from pathlib import Path
-from expand_linguistic_variants import normalize, read_sources
+from expand_linguistic_variants import near_duplicate, normalize, read_sources
 from promote_linguistic_variants import promote
 
 class LinguisticAugmentationTests(unittest.TestCase):
     def test_normalization_removes_case_and_punctuation(self):
         self.assertEqual(normalize("Olá, MUNDO!"), normalize("olá mundo"))
+
+    def test_near_duplicate_detector_flags_tiny_rewording(self):
+        a = normalize("O produto está disponível para compra.")
+        b = normalize("O produto está disponível para a compra.")
+        self.assertTrue(near_duplicate(b, [a]))
 
     def test_source_reader_deduplicates_and_preserves_nfc(self):
         with tempfile.TemporaryDirectory() as temp:
