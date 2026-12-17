@@ -67,9 +67,10 @@ class PipelineIntegrityTests(unittest.TestCase):
             source = root / "source.jsonl"
             output = root / "reviewed.jsonl"
             records = []
-            approved = record("approved-1", "curated")
-            approved["quality"] = 1.0
-            records.append(approved)
+            for index in range(3):
+                approved = record(f"approved-{index}", "curated")
+                approved["quality"] = 1.0
+                records.append(approved)
             pending = record("pending-1", "expanded")
             pending["quality"] = 1.0
             pending["review_status"] = "pending-human-review"
@@ -80,11 +81,11 @@ class PipelineIntegrityTests(unittest.TestCase):
             records.append(low_quality)
             source.write_text("".join(json.dumps(item) + "\n" for item in records), encoding="utf-8")
             report = SFT_FILTER.prepare(source, output)
-            self.assertEqual(report["training_examples"], 1)
+            self.assertEqual(report["training_examples"], 3)
             self.assertEqual(report["excluded_pending_review"], 1)
             self.assertEqual(report["excluded_low_quality"], 1)
             with output.open("r", encoding="utf-8") as stream:
-                self.assertEqual(sum(1 for line in stream if line.strip()), 1)
+                self.assertEqual(sum(1 for line in stream if line.strip()), 3)
 
     def test_holdout_separation_rejects_training_overlap(self):
         with tempfile.TemporaryDirectory() as directory:
