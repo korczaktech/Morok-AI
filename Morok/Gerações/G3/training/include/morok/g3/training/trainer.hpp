@@ -58,6 +58,8 @@ struct TrainingConfig final {
     std::size_t early_stopping_patience{5U};
     double early_stopping_min_delta{1.0e-4};
     std::filesystem::path best_checkpoint_path;
+    // Load only model weights from an earlier phase; optimizer state starts fresh.
+    std::filesystem::path initial_weights_checkpoint;
 };
 
 struct EpochMetrics final {

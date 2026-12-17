@@ -650,6 +650,7 @@ std::string training_config_snapshot(const TrainingConfig& c) {
         << '|' << c.perturbation.accent_case_punctuation_weight
         << '|' << c.perturbation.repetition_spacing_weight
         << '|' << c.early_stopping_patience << '|' << c.early_stopping_min_delta
+        << '|' << c.initial_weights_checkpoint.generic_string()
         << '|' << kMasterSystemPromptVersion << '|' << kMasterSystemPrompt;
     return out.str();
 }
@@ -832,7 +833,24 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
         !std::isfinite(config.early_stopping_min_delta) ||
         config.early_stopping_min_delta < 0.0)
         throw std::invalid_argument("invalid G3 training configuration");
+    if (!config.resume_from_checkpoint.empty() &&
+        !config.initial_weights_checkpoint.empty())
+        throw std::invalid_argument("resume and initial-weights checkpoint are mutually exclusive");
     if (dataset.examples.empty()) throw std::invalid_argument("G3 dataset is empty");
+    if (!config.initial_weights_checkpoint.empty()) {
+        const auto initial = read_training_checkpoint(config.initial_weights_checkpoint);
+        if (!initial)
+            throw std::runtime_error("cannot read G3 initialization checkpoint");
+        const auto& source = *initial.value_if();
+        if (source.compatibility.generation_id != 3U ||
+            source.compatibility.architecture_id != neural::kArchitectureId ||
+            source.compatibility.code_version != "g3-sft-4" ||
+            source.model_weights.size() != neural::kTargetParameterCount)
+            throw std::invalid_argument("initial checkpoint is not a compatible G3 supervised checkpoint");
+        const auto restored = restore_g3_model_weights(source.model_weights, backend);
+        if (!restored)
+            throw std::runtime_error("failed to initialize G3 weights from previous phase");
+    }
     if (!config.allow_sensitive_examples &&
         std::any_of(dataset.examples.begin(), dataset.examples.end(),
                     [](const DatasetExample& item) { return item.sensitive; }))
