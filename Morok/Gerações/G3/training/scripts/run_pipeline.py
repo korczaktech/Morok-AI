@@ -62,6 +62,14 @@ def validate_holdout_separation(corpus: Path, phase2_dataset: Path,
     phase2_records = load_jsonl_records(phase2_dataset)
     curated_records = load_jsonl_records(phase3_curated)
     acceptance_records = load_jsonl_records(acceptance_dataset)
+    allowed_categories = {
+        "phase1_denoising", "phase2_mixed", "phase3_basic", "phase3_difficult"
+    }
+    acceptance_ids = [item.get("example_id") for item in acceptance_records]
+    if any(not isinstance(value, str) or not value for value in acceptance_ids) or len(set(acceptance_ids)) != len(acceptance_ids):
+        raise PipelineBlocked("acceptance dataset must have globally unique, non-empty example_id values")
+    if any(item.get("category") not in allowed_categories for item in acceptance_records):
+        raise PipelineBlocked("acceptance dataset contains an unknown category")
     if not 500 <= len(curated_records) <= 1000:
         raise PipelineBlocked(
             f"phase-3 curated dataset must contain 500-1000 examples; got {len(curated_records)}"
@@ -86,6 +94,16 @@ def validate_holdout_separation(corpus: Path, phase2_dataset: Path,
                 curated_questions.add(normalize_text(variant))
 
     corpus_text = normalize_text(corpus.read_text(encoding="utf-8"))
+    phase3_basic_questions = {
+        normalize_text(str(item.get("question", "")))
+        for item in acceptance_records if item.get("category") == "phase3_basic"
+    }
+    phase3_difficult_questions = {
+        normalize_text(str(item.get("question", "")))
+        for item in acceptance_records if item.get("category") == "phase3_difficult"
+    }
+    if phase3_basic_questions & phase3_difficult_questions:
+        raise PipelineBlocked("phase-3 basic and difficult acceptance suites contain duplicate questions")
     for item in acceptance_records:
         category = item.get("category")
         question = normalize_text(str(item.get("question", "")))
@@ -170,20 +188,33 @@ def train_stage(name: str, dataset: Path, initial: Path | None, run_dir: Path,
             )
         manifest.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
 
+    if model.exists() and not best.exists():
+        raise PipelineBlocked(f"{name} model exists but its best checkpoint is missing")
     if model.exists() and best.exists():
-        if not completion.exists():
-            completion.write_text(json.dumps({
-                "model_sha256": sha256(model), "best_checkpoint_sha256": sha256(best)
-            }, indent=2) + "\n", encoding="utf-8")
+        expected_completion = {
+            "model_sha256": sha256(model),
+            "best_checkpoint_sha256": sha256(best),
+        }
+        if completion.exists():
+            if json.loads(completion.read_text(encoding="utf-8")) != expected_completion:
+                raise PipelineBlocked(f"{name} artifacts do not match their completion manifest")
+        else:
+            completion.write_text(json.dumps(expected_completion, indent=2) + "\n",
+                                  encoding="utf-8")
         print(f"{name}: reusing completed artifacts; no retraining.", flush=True)
         return model, best
 
     if best.exists() and not model.exists() and completion.exists():
         run([str(export_executable), str(best), str(model)])
+        completion.write_text(json.dumps({
+            "model_sha256": sha256(model), "best_checkpoint_sha256": sha256(best)
+        }, indent=2) + "\n", encoding="utf-8")
         return model, best
 
     if best.exists() and not last.exists():
-        raise PipelineBlocked(f"{name} has a best checkpoint but no last checkpoint")
+        # The last atomic write may have been interrupted after best was persisted.
+        # Restarting from best is safe; it may repeat epochs but cannot lose best weights.
+        shutil.copy2(best, last)
 
     command = [
         str(train_executable), str(dataset), str(metrics), str(model),
@@ -268,6 +299,8 @@ def validate_review_manifest(review: Path, acceptance_path: Path,
 def approve_stage(phase: str, acceptance_path: Path, model: Path, report: Path,
                   review: Path, accept_executable: Path,
                   baseline_model: Path | None = None) -> None:
+    if review.is_file():
+        validate_review_manifest(review, acceptance_path, model, baseline_model)
     command = [str(accept_executable), phase, str(acceptance_path),
                str(model), str(report)]
     if baseline_model is not None:
@@ -281,7 +314,6 @@ def approve_stage(phase: str, acceptance_path: Path, model: Path, report: Path,
         raise PipelineBlocked(
             f"{phase}: human review required. Fill {template} and save it as {review}."
         )
-    validate_review_manifest(review, acceptance_path, model, baseline_model)
     if result != 0:
         raise PipelineBlocked(
             f"{phase}: acceptance failed or remains pending; inspect {report} and {review}."
@@ -342,22 +374,33 @@ def main() -> int:
         denoising_dataset = run_dir / "phase1" / "denoising.jsonl"
         denoising_dataset.parent.mkdir(parents=True, exist_ok=True)
         denoising_manifest = denoising_dataset.parent / "denoising-config.json"
-        denoising_config = {
+        denoising_settings = {
             "corpus_sha256": sha256(args.corpus),
             "variants_per_sentence": 3,
             "seed": args.seed,
             "corruption_rate": 0.25,
         }
-        if denoising_manifest.exists():
-            if json.loads(denoising_manifest.read_text(encoding="utf-8")) != denoising_config:
-                raise PipelineBlocked("denoising corpus/config changed; use a new --run-dir")
-        elif denoising_dataset.exists():
+        previous_denoising_manifest = (
+            json.loads(denoising_manifest.read_text(encoding="utf-8"))
+            if denoising_manifest.exists() else None
+        )
+        if previous_denoising_manifest is not None and previous_denoising_manifest.get("settings") != denoising_settings:
+            raise PipelineBlocked("denoising corpus/config changed; use a new --run-dir")
+        if denoising_dataset.exists() and previous_denoising_manifest is None:
             raise PipelineBlocked("denoising dataset exists without its config manifest")
         if not denoising_dataset.exists():
             run([str(args.prepare_denoising), str(args.corpus),
                  str(denoising_dataset), "3", str(args.seed), "0.25"])
-            denoising_manifest.write_text(
-                json.dumps(denoising_config, indent=2) + "\n", encoding="utf-8")
+        denoising_dataset_hash = sha256(denoising_dataset)
+        if previous_denoising_manifest is not None and (
+            previous_denoising_manifest.get("dataset_sha256") != denoising_dataset_hash
+        ):
+            raise PipelineBlocked("denoising dataset changed since it was prepared; use a new --run-dir")
+        if previous_denoising_manifest is None:
+            denoising_manifest.write_text(json.dumps({
+                "settings": denoising_settings,
+                "dataset_sha256": denoising_dataset_hash,
+            }, indent=2) + "\n", encoding="utf-8")
         model1, best1 = train_stage(
             "phase1", denoising_dataset, None, run_dir, args.train, args.export_checkpoint,
             epochs=30, learning_rate=1.0e-3, patience=5, seed=args.seed)
