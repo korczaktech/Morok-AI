@@ -16,6 +16,12 @@ class LinguisticAugmentationTests(unittest.TestCase):
             path.write_text("Olá, mundo!\nolá mundo\nTudo bem?\n", encoding="utf-8")
             self.assertEqual(read_sources(path), ["Olá, mundo!", "Tudo bem?"])
 
+    def test_source_reader_splits_multiple_sentences_on_one_line(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "source.txt"
+            path.write_text("Primeira frase. Segunda frase! Terceira frase?\\n", encoding="utf-8")
+            self.assertEqual(read_sources(path), ["Primeira frase.", "Segunda frase!", "Terceira frase?"])
+
     def make_fixture(self, root: Path, approved: int = 40, omit_last: bool = False):
         manifest, review = root / "manifest.jsonl", root / "review.tsv"
         variants = [
