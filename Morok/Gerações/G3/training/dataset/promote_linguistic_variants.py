@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Create a clean corpus using only explicitly human-approved paraphrases."""
 from __future__ import annotations
-import argparse, csv, json, sys, unicodedata
+import argparse, csv, difflib, json, sys, unicodedata
 from pathlib import Path
 
 MIN_APPROVED, MAX_APPROVED = 30, 50
@@ -58,6 +58,7 @@ def promote(manifest: Path, review: Path, output: Path) -> tuple[int, int]:
         seen.add(source_key)
         accepted.append(source)
         count = 0
+        group_seen = [source_key]
         for item in record["variants"]:
             vid, text = item.get("variant_id"), item.get("text")
             if not isinstance(vid, str) or not isinstance(text, str):
@@ -73,9 +74,14 @@ def promote(manifest: Path, review: Path, output: Path) -> tuple[int, int]:
                 continue
             candidate = unicodedata.normalize("NFC", text).strip()
             candidate_key = normalize(candidate)
-            if not candidate_key or candidate_key in seen:
-                raise ValueError(f"paráfrase aprovada vazia/duplicada: {vid}")
+            too_similar = any(
+                difflib.SequenceMatcher(None, candidate_key, prior, autojunk=False).ratio() >= 0.92
+                for prior in group_seen
+            )
+            if not candidate_key or candidate_key in seen or too_similar:
+                raise ValueError(f"paráfrase aprovada vazia, duplicada ou quase idêntica: {vid}")
             seen.add(candidate_key)
+            group_seen.append(candidate_key)
             accepted.append(candidate)
             count += 1
             total_approved += 1
