@@ -31,6 +31,18 @@ int main() {
     const auto corrupted_a=corrupt_text(data.examples.front().answer,0.25,rng_a);
     const auto corrupted_b=corrupt_text(data.examples.front().answer,0.25,rng_b);
     assert(corrupted_a==corrupted_b&&corrupted_a!=data.examples.front().answer);
+    const std::string long_clean =
+        "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"
+        "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz";
+    std::mt19937_64 rate_rng(991U);
+    const auto rate_corrupted = corrupt_text(long_clean, 0.25, rate_rng);
+    assert(rate_corrupted.size() == long_clean.size());
+    std::size_t changed = 0U;
+    for (std::size_t i = 0; i < long_clean.size(); ++i)
+        if (long_clean[i] != rate_corrupted[i]) ++changed;
+    const double observed_rate = static_cast<double>(changed) /
+                                 static_cast<double>(long_clean.size());
+    assert(observed_rate >= 0.20 && observed_rate <= 0.30);
     const auto splits=split_by_group_id(data,SplitConfig{0.60,0.20,0.20,19});
     std::set<std::string> train,valid,test;
     for(auto i:splits.train)train.insert(data.examples[i].group_id);

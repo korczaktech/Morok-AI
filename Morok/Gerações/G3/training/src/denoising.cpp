@@ -60,22 +60,57 @@ char nearby(char c,std::mt19937_64& rng) {
         return upper?static_cast<char>(r-'a'+'A'):r;}
     return c;
 }
+char ascii_base(UChar32 cp) {
+    const auto lower = u_tolower(cp);
+    switch (lower) {
+        case 0x00e0: case 0x00e1: case 0x00e2: case 0x00e3: case 0x00e4:
+        case 0x00e5: return 'a';
+        case 0x00e8: case 0x00e9: case 0x00ea: case 0x00eb: return 'e';
+        case 0x00ec: case 0x00ed: case 0x00ee: case 0x00ef: return 'i';
+        case 0x00f2: case 0x00f3: case 0x00f4: case 0x00f5: case 0x00f6:
+        case 0x00f8: return 'o';
+        case 0x00f9: case 0x00fa: case 0x00fb: case 0x00fc: return 'u';
+        case 0x00e7: return 'c';
+        case 0x00f1: return 'n';
+        case 0x00fd: case 0x00ff: return 'y';
+        default:
+            if (lower >= 'a' && lower <= 'z') return static_cast<char>(lower);
+            return 'e';
+    }
+}
+
 std::string corrupt(const std::string& clean,double rate,std::mt19937_64& rng) {
-    auto u=icu::UnicodeString::fromUTF8(clean);std::vector<UChar32> c;c.reserve(u.countChar32());
-    for(int32_t i=0;i<u.length();){auto cp=u.char32At(i);c.push_back(cp);i+=U16_LENGTH(cp);}
-    if(c.size()<4)return clean;
-    std::bernoulli_distribution alter(rate);std::uniform_int_distribution<int> op(0,3);
-    for(std::size_t i=0;i<c.size();++i){if(!alter(rng))continue;
-        switch(op(rng)){
-        case 0: if(i+1<c.size()&&u_isalpha(c[i])&&u_isalpha(c[i+1])){std::swap(c[i],c[i+1]);++i;}break;
-        case 1: if(c.size()>4&&u_isalpha(c[i])){c.erase(c.begin()+static_cast<std::ptrdiff_t>(i));--i;}break;
-        case 2: {const auto lower=u_tolower(c[i]);if(u_isalpha(c[i])&&(lower=='a'||lower=='e'||lower=='i'||lower=='o'||lower=='u')){c.insert(c.begin()+static_cast<std::ptrdiff_t>(i),c[i]);++i;}break;}
-        case 3: if(c[i]<=0x7f&&u_isalpha(c[i]))c[i]=static_cast<unsigned char>(nearby(static_cast<char>(c[i]),rng));break;
-        }}
-    icu::UnicodeString result;for(auto cp:c)result.append(cp);std::string out;result.toUTF8String(out);
-    if(out==clean){for(auto& cp:c)if(cp<=0x7f&&u_isalpha(cp)){cp=static_cast<unsigned char>(nearby(static_cast<char>(cp),rng));break;}
-        result.remove();for(auto cp:c)result.append(cp);result.toUTF8String(out);}
-    return out.empty()?clean:out;
+    auto text = icu::UnicodeString::fromUTF8(clean);
+    std::vector<UChar32> characters;
+    characters.reserve(static_cast<std::size_t>(text.countChar32()));
+    std::vector<std::size_t> letters;
+    for (int32_t i = 0; i < text.length();) {
+        const auto cp = text.char32At(i);
+        i += U16_LENGTH(cp);
+        if (u_isalpha(cp)) letters.push_back(characters.size());
+        characters.push_back(cp);
+    }
+    if (characters.size() < 4U || letters.empty()) return clean;
+
+    const auto requested = std::max<std::size_t>(1U,
+        static_cast<std::size_t>(std::llround(rate * static_cast<double>(characters.size()))));
+    const auto edits = std::min(requested, letters.size());
+    std::shuffle(letters.begin(), letters.end(), rng);
+    for (std::size_t i = 0; i < edits; ++i) {
+        const auto index = letters[i];
+        const auto original = characters[index];
+        char base = ascii_base(original);
+        if (u_isupper(original)) base = static_cast<char>(base - 'a' + 'A');
+        char changed = nearby(base, rng);
+        if (changed == base) changed = base == 'a' ? 's' : 'a';
+        characters[index] = static_cast<UChar32>(changed);
+    }
+
+    icu::UnicodeString result;
+    for (const auto cp : characters) result.append(cp);
+    std::string output;
+    result.toUTF8String(output);
+    return output.empty() ? clean : output;
 }
 void write(std::ofstream& out,const std::string& id,const std::string& group,
            const std::string& noisy,const std::string& clean,const std::string& source) {
