@@ -101,6 +101,20 @@ class PipelineIntegrityTests(unittest.TestCase):
             with self.assertRaises(PIPELINE.PipelineBlocked):
                 PIPELINE.validate_holdout_separation(corpus, phase2, curated, acceptance)
 
+
+    def test_stage_config_tracks_initial_checkpoint_content(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            dataset = root / "dataset.jsonl"
+            initial = root / "initial.g3ckpt"
+            dataset.write_text("dataset", encoding="utf-8")
+            initial.write_bytes(b"weights-a")
+            first = PIPELINE.stage_config(dataset, initial, 5, 1.0e-4, 2, 0.25, 42)
+            initial.write_bytes(b"weights-b")
+            second = PIPELINE.stage_config(dataset, initial, 5, 1.0e-4, 2, 0.25, 42)
+            self.assertNotEqual(first["initial_checkpoint_sha256"],
+                                second["initial_checkpoint_sha256"])
+
     def test_review_template_is_bound_to_model_and_acceptance_hashes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

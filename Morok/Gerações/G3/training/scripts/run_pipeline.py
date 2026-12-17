@@ -171,6 +171,7 @@ def stage_config(dataset: Path, initial: Path | None, epochs: int,
     return {
         "dataset_sha256": sha256(dataset),
         "initial_checkpoint": str(initial.resolve()) if initial else None,
+        "initial_checkpoint_sha256": sha256(initial) if initial is not None else None,
         "epochs": epochs,
         "learning_rate": learning_rate,
         "minimum_learning_rate": 1.0e-5,
