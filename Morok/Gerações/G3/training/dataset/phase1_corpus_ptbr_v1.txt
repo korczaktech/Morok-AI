@@ -1,6 +1,6 @@
 No campo de vida urbana, moradores organizam as atividades do bairro em uma cidade movimentada, considerando o transporte público e a iluminação das ruas.
 Uma decisão relacionada a vida urbana precisa levar em conta o transporte público e a iluminação das ruas, pois esses fatores influenciam diretamente a circulação de pessoas.
-Quando moradores organizam as atividades do bairro, o planejamento deve considerar em uma cidade movimentada e também observar o excesso de veículos em horários de pico.
+Quando moradores organizam as atividades do bairro, o planejamento deve considerar as condições do contexto e também observar o excesso de veículos em horários de pico.
 O trabalho de moradores pode melhorar quando as atividades do bairro recebem atenção contínua, especialmente em uma cidade movimentada.
 Em muitas situações de vida urbana, o excesso de veículos em horários de pico representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a circulação de pessoas depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -20,7 +20,7 @@ Uma mudança aparentemente pequena pode afetar outras partes de um sistema, port
 O resultado deve ser documentado com linguagem direta, separando fatos observados, hipóteses e decisões tomadas durante o trabalho.
 No campo de educação, professores planejam atividades de aprendizagem em uma escola pública, considerando a leitura, a escrita e a resolução de problemas.
 Uma decisão relacionada a educação precisa levar em conta a leitura, a escrita e a resolução de problemas, pois esses fatores influenciam diretamente a participação dos estudantes.
-Quando professores planejam atividades de aprendizagem, o planejamento deve considerar em uma escola pública e também observar a falta de materiais e de tempo.
+Quando professores planejam atividades de aprendizagem, o planejamento deve considerar as condições do contexto e também observar a falta de materiais e de tempo.
 O trabalho de professores pode melhorar quando atividades de aprendizagem recebem atenção contínua, especialmente em uma escola pública.
 Em muitas situações de educação, a falta de materiais e de tempo representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a participação dos estudantes depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -29,7 +29,7 @@ Uma solução simples nem sempre resolve todos os problemas de educação; por i
 O registro das etapas ajuda professores a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de leitura, leitores exploram livros de diferentes gêneros em uma biblioteca comunitária, considerando romances, crônicas, biografias e textos científicos.
 Uma decisão relacionada a leitura precisa levar em conta romances, crônicas, biografias e textos científicos, pois esses fatores influenciam diretamente a ampliação do vocabulário.
-Quando leitores exploram livros de diferentes gêneros, o planejamento deve considerar em uma biblioteca comunitária e também observar a dificuldade de manter uma rotina.
+Quando leitores exploram livros de diferentes gêneros, o planejamento deve considerar as condições do contexto e também observar a dificuldade de manter uma rotina.
 O trabalho de leitores pode melhorar quando livros de diferentes gêneros recebem atenção contínua, especialmente em uma biblioteca comunitária.
 Em muitas situações de leitura, a dificuldade de manter uma rotina representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a ampliação do vocabulário depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -38,7 +38,7 @@ Uma solução simples nem sempre resolve todos os problemas de leitura; por isso
 O registro das etapas ajuda leitores a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de tecnologia, equipes de desenvolvimento testam novas funcionalidades durante a criação de um aplicativo, considerando o desempenho, a acessibilidade e a segurança.
 Uma decisão relacionada a tecnologia precisa levar em conta o desempenho, a acessibilidade e a segurança, pois esses fatores influenciam diretamente a confiabilidade do sistema.
-Quando equipes de desenvolvimento testam novas funcionalidades, o planejamento deve considerar durante a criação de um aplicativo e também observar a introdução de falhas inesperadas.
+Quando equipes de desenvolvimento testam novas funcionalidades, o planejamento deve considerar as condições do contexto e também observar a introdução de falhas inesperadas.
 O trabalho de equipes de desenvolvimento pode melhorar quando novas funcionalidades recebem atenção contínua, especialmente durante a criação de um aplicativo.
 Em muitas situações de tecnologia, a introdução de falhas inesperadas representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a confiabilidade do sistema depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -47,7 +47,7 @@ Uma solução simples nem sempre resolve todos os problemas de tecnologia; por i
 O registro das etapas ajuda equipes de desenvolvimento a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de meio ambiente, grupos locais acompanham a qualidade dos espaços verdes em uma região urbana, considerando a conservação das árvores e a limpeza dos córregos.
 Uma decisão relacionada a meio ambiente precisa levar em conta a conservação das árvores e a limpeza dos córregos, pois esses fatores influenciam diretamente o equilíbrio ambiental.
-Quando grupos locais acompanham a qualidade dos espaços verdes, o planejamento deve considerar em uma região urbana e também observar o descarte irregular de resíduos.
+Quando grupos locais acompanham a qualidade dos espaços verdes, o planejamento deve considerar as condições do contexto e também observar o descarte irregular de resíduos.
 O trabalho de grupos locais pode melhorar quando a qualidade dos espaços verdes recebem atenção contínua, especialmente em uma região urbana.
 Em muitas situações de meio ambiente, o descarte irregular de resíduos representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que o equilíbrio ambiental depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -56,7 +56,7 @@ Uma solução simples nem sempre resolve todos os problemas de meio ambiente; po
 O registro das etapas ajuda grupos locais a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de saúde pública, profissionais de saúde compartilham orientações de prevenção em uma unidade de atendimento, considerando a vacinação, a higiene e o acompanhamento adequado.
 Uma decisão relacionada a saúde pública precisa levar em conta a vacinação, a higiene e o acompanhamento adequado, pois esses fatores influenciam diretamente a informação da comunidade.
-Quando profissionais de saúde compartilham orientações de prevenção, o planejamento deve considerar em uma unidade de atendimento e também observar a circulação de informações incorretas.
+Quando profissionais de saúde compartilham orientações de prevenção, o planejamento deve considerar as condições do contexto e também observar a circulação de informações incorretas.
 O trabalho de profissionais de saúde pode melhorar quando orientações de prevenção recebem atenção contínua, especialmente em uma unidade de atendimento.
 Em muitas situações de saúde pública, a circulação de informações incorretas representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a informação da comunidade depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -65,7 +65,7 @@ Uma solução simples nem sempre resolve todos os problemas de saúde pública; 
 O registro das etapas ajuda profissionais de saúde a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de alimentação, famílias preparam refeições variadas na rotina da semana, considerando frutas, legumes, cereais e fontes de proteína.
 Uma decisão relacionada a alimentação precisa levar em conta frutas, legumes, cereais e fontes de proteína, pois esses fatores influenciam diretamente a organização das compras.
-Quando famílias preparam refeições variadas, o planejamento deve considerar na rotina da semana e também observar o desperdício de alimentos.
+Quando famílias preparam refeições variadas, o planejamento deve considerar as condições do contexto e também observar o desperdício de alimentos.
 O trabalho de famílias pode melhorar quando refeições variadas recebem atenção contínua, especialmente na rotina da semana.
 Em muitas situações de alimentação, o desperdício de alimentos representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a organização das compras depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -74,7 +74,7 @@ Uma solução simples nem sempre resolve todos os problemas de alimentação; po
 O registro das etapas ajuda famílias a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de ciência, pesquisadores registram os resultados de um experimento em um laboratório, considerando as condições, as medidas e as observações.
 Uma decisão relacionada a ciência precisa levar em conta as condições, as medidas e as observações, pois esses fatores influenciam diretamente a possibilidade de reproduzir o estudo.
-Quando pesquisadores registram os resultados de um experimento, o planejamento deve considerar em um laboratório e também observar a interpretação precipitada dos dados.
+Quando pesquisadores registram os resultados de um experimento, o planejamento deve considerar as condições do contexto e também observar a interpretação precipitada dos dados.
 O trabalho de pesquisadores pode melhorar quando os resultados de um experimento recebem atenção contínua, especialmente em um laboratório.
 Em muitas situações de ciência, a interpretação precipitada dos dados representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a possibilidade de reproduzir o estudo depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -83,7 +83,7 @@ Uma solução simples nem sempre resolve todos os problemas de ciência; por iss
 O registro das etapas ajuda pesquisadores a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de história, estudantes analisam documentos de diferentes épocas durante uma pesquisa histórica, considerando cartas, fotografias, mapas e relatos.
 Uma decisão relacionada a história precisa levar em conta cartas, fotografias, mapas e relatos, pois esses fatores influenciam diretamente a compreensão do contexto.
-Quando estudantes analisam documentos de diferentes épocas, o planejamento deve considerar durante uma pesquisa histórica e também observar a leitura de fontes sem verificar sua origem.
+Quando estudantes analisam documentos de diferentes épocas, o planejamento deve considerar as condições do contexto e também observar a leitura de fontes sem verificar sua origem.
 O trabalho de estudantes pode melhorar quando documentos de diferentes épocas recebem atenção contínua, especialmente durante uma pesquisa histórica.
 Em muitas situações de história, a leitura de fontes sem verificar sua origem representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a compreensão do contexto depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -92,7 +92,7 @@ Uma solução simples nem sempre resolve todos os problemas de história; por is
 O registro das etapas ajuda estudantes a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de geografia, equipes de planejamento comparam dados sobre o território em um projeto regional, considerando o relevo, o clima, a população e as atividades econômicas.
 Uma decisão relacionada a geografia precisa levar em conta o relevo, o clima, a população e as atividades econômicas, pois esses fatores influenciam diretamente a tomada de decisões.
-Quando equipes de planejamento comparam dados sobre o território, o planejamento deve considerar em um projeto regional e também observar as diferenças entre as fontes consultadas.
+Quando equipes de planejamento comparam dados sobre o território, o planejamento deve considerar as condições do contexto e também observar as diferenças entre as fontes consultadas.
 O trabalho de equipes de planejamento pode melhorar quando dados sobre o território recebem atenção contínua, especialmente em um projeto regional.
 Em muitas situações de geografia, as diferenças entre as fontes consultadas representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a tomada de decisões depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -101,7 +101,7 @@ Uma solução simples nem sempre resolve todos os problemas de geografia; por is
 O registro das etapas ajuda equipes de planejamento a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de economia doméstica, consumidores registram as despesas do mês antes de organizar o orçamento, considerando moradia, alimentação, transporte e contas básicas.
 Uma decisão relacionada a economia doméstica precisa levar em conta moradia, alimentação, transporte e contas básicas, pois esses fatores influenciam diretamente o controle financeiro.
-Quando consumidores registram as despesas do mês, o planejamento deve considerar antes de organizar o orçamento e também observar os gastos pequenos que passam despercebidos.
+Quando consumidores registram as despesas do mês, o planejamento deve considerar as condições do contexto e também observar os gastos pequenos que passam despercebidos.
 O trabalho de consumidores pode melhorar quando as despesas do mês recebem atenção contínua, especialmente antes de organizar o orçamento.
 Em muitas situações de economia doméstica, os gastos pequenos que passam despercebidos representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que o controle financeiro depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -110,7 +110,7 @@ Uma solução simples nem sempre resolve todos os problemas de economia domésti
 O registro das etapas ajuda consumidores a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de transporte, passageiros consultam os horários das linhas antes de sair de casa, considerando os pontos de parada e as opções de integração.
 Uma decisão relacionada a transporte precisa levar em conta os pontos de parada e as opções de integração, pois esses fatores influenciam diretamente a previsibilidade do trajeto.
-Quando passageiros consultam os horários das linhas, o planejamento deve considerar antes de sair de casa e também observar os atrasos causados por imprevistos.
+Quando passageiros consultam os horários das linhas, o planejamento deve considerar as condições do contexto e também observar os atrasos causados por imprevistos.
 O trabalho de passageiros pode melhorar quando os horários das linhas recebem atenção contínua, especialmente antes de sair de casa.
 Em muitas situações de transporte, os atrasos causados por imprevistos representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a previsibilidade do trajeto depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -119,7 +119,7 @@ Uma solução simples nem sempre resolve todos os problemas de transporte; por i
 O registro das etapas ajuda passageiros a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de agricultura, agricultores observam as condições do solo no início do período de plantio, considerando a umidade, a composição e a drenagem da terra.
 Uma decisão relacionada a agricultura precisa levar em conta a umidade, a composição e a drenagem da terra, pois esses fatores influenciam diretamente o uso responsável da água.
-Quando agricultores observam as condições do solo, o planejamento deve considerar no início do período de plantio e também observar a perda de nutrientes.
+Quando agricultores observam as condições do solo, o planejamento deve considerar as condições do contexto e também observar a perda de nutrientes.
 O trabalho de agricultores pode melhorar quando as condições do solo recebem atenção contínua, especialmente no início do período de plantio.
 Em muitas situações de agricultura, a perda de nutrientes representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que o uso responsável da água depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -128,7 +128,7 @@ Uma solução simples nem sempre resolve todos os problemas de agricultura; por 
 O registro das etapas ajuda agricultores a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de energia, técnicos avaliam o consumo de eletricidade em um edifício comercial, considerando a iluminação, a climatização e os equipamentos.
 Uma decisão relacionada a energia precisa levar em conta a iluminação, a climatização e os equipamentos, pois esses fatores influenciam diretamente a redução de desperdícios.
-Quando técnicos avaliam o consumo de eletricidade, o planejamento deve considerar em um edifício comercial e também observar o funcionamento fora do horário necessário.
+Quando técnicos avaliam o consumo de eletricidade, o planejamento deve considerar as condições do contexto e também observar o funcionamento fora do horário necessário.
 O trabalho de técnicos pode melhorar quando o consumo de eletricidade recebem atenção contínua, especialmente em um edifício comercial.
 Em muitas situações de energia, o funcionamento fora do horário necessário representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a redução de desperdícios depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -137,7 +137,7 @@ Uma solução simples nem sempre resolve todos os problemas de energia; por isso
 O registro das etapas ajuda técnicos a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de comunicação, equipes revisam as mensagens destinadas ao público antes de uma divulgação importante, considerando a clareza, o tom e a precisão das informações.
 Uma decisão relacionada a comunicação precisa levar em conta a clareza, o tom e a precisão das informações, pois esses fatores influenciam diretamente a compreensão do leitor.
-Quando equipes revisam as mensagens destinadas ao público, o planejamento deve considerar antes de uma divulgação importante e também observar a ambiguidade de algumas expressões.
+Quando equipes revisam as mensagens destinadas ao público, o planejamento deve considerar as condições do contexto e também observar a ambiguidade de algumas expressões.
 O trabalho de equipes pode melhorar quando as mensagens destinadas ao público recebem atenção contínua, especialmente antes de uma divulgação importante.
 Em muitas situações de comunicação, a ambiguidade de algumas expressões representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a compreensão do leitor depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -146,7 +146,7 @@ Uma solução simples nem sempre resolve todos os problemas de comunicação; po
 O registro das etapas ajuda equipes a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de trabalho, colegas de equipe dividem as responsabilidades de um projeto durante uma semana de entregas, considerando as tarefas, os prazos e os pontos de revisão.
 Uma decisão relacionada a trabalho precisa levar em conta as tarefas, os prazos e os pontos de revisão, pois esses fatores influenciam diretamente a cooperação entre as pessoas.
-Quando colegas de equipe dividem as responsabilidades de um projeto, o planejamento deve considerar durante uma semana de entregas e também observar a concentração de tarefas em uma única pessoa.
+Quando colegas de equipe dividem as responsabilidades de um projeto, o planejamento deve considerar as condições do contexto e também observar a concentração de tarefas em uma única pessoa.
 O trabalho de colegas de equipe pode melhorar quando as responsabilidades de um projeto recebem atenção contínua, especialmente durante uma semana de entregas.
 Em muitas situações de trabalho, a concentração de tarefas em uma única pessoa representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a cooperação entre as pessoas depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -155,7 +155,7 @@ Uma solução simples nem sempre resolve todos os problemas de trabalho; por iss
 O registro das etapas ajuda colegas de equipe a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de segurança digital, usuários protegem suas contas pessoais ao utilizar serviços na internet, considerando senhas fortes e autenticação em duas etapas.
 Uma decisão relacionada a segurança digital precisa levar em conta senhas fortes e autenticação em duas etapas, pois esses fatores influenciam diretamente a privacidade das informações.
-Quando usuários protegem suas contas pessoais, o planejamento deve considerar ao utilizar serviços na internet e também observar mensagens que tentam obter dados confidenciais.
+Quando usuários protegem suas contas pessoais, o planejamento deve considerar as condições do contexto e também observar mensagens que tentam obter dados confidenciais.
 O trabalho de usuários pode melhorar quando suas contas pessoais recebem atenção contínua, especialmente ao utilizar serviços na internet.
 Em muitas situações de segurança digital, mensagens que tentam obter dados confidenciais representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a privacidade das informações depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -164,7 +164,7 @@ Uma solução simples nem sempre resolve todos os problemas de segurança digita
 O registro das etapas ajuda usuários a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de arte, artistas experimentam materiais e técnicas diferentes em um espaço de criação, considerando cores, formas, sons e texturas.
 Uma decisão relacionada a arte precisa levar em conta cores, formas, sons e texturas, pois esses fatores influenciam diretamente a expressão de novas ideias.
-Quando artistas experimentam materiais e técnicas diferentes, o planejamento deve considerar em um espaço de criação e também observar a limitação de recursos disponíveis.
+Quando artistas experimentam materiais e técnicas diferentes, o planejamento deve considerar as condições do contexto e também observar a limitação de recursos disponíveis.
 O trabalho de artistas pode melhorar quando materiais e técnicas diferentes recebem atenção contínua, especialmente em um espaço de criação.
 Em muitas situações de arte, a limitação de recursos disponíveis representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a expressão de novas ideias depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -173,7 +173,7 @@ Uma solução simples nem sempre resolve todos os problemas de arte; por isso, a
 O registro das etapas ajuda artistas a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de esporte, atletas acompanham a evolução dos treinamentos ao longo de uma temporada, considerando a frequência, a recuperação e a técnica.
 Uma decisão relacionada a esporte precisa levar em conta a frequência, a recuperação e a técnica, pois esses fatores influenciam diretamente a consistência dos resultados.
-Quando atletas acompanham a evolução dos treinamentos, o planejamento deve considerar ao longo de uma temporada e também observar o esforço excessivo sem descanso.
+Quando atletas acompanham a evolução dos treinamentos, o planejamento deve considerar as condições do contexto e também observar o esforço excessivo sem descanso.
 O trabalho de atletas pode melhorar quando a evolução dos treinamentos recebem atenção contínua, especialmente ao longo de uma temporada.
 Em muitas situações de esporte, o esforço excessivo sem descanso representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a consistência dos resultados depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -182,7 +182,7 @@ Uma solução simples nem sempre resolve todos os problemas de esporte; por isso
 O registro das etapas ajuda atletas a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de clima, moradores acompanham as mudanças nas condições do tempo durante uma semana de instabilidade, considerando a temperatura, a chuva e a velocidade do vento.
 Uma decisão relacionada a clima precisa levar em conta a temperatura, a chuva e a velocidade do vento, pois esses fatores influenciam diretamente o planejamento das atividades.
-Quando moradores acompanham as mudanças nas condições do tempo, o planejamento deve considerar durante uma semana de instabilidade e também observar as previsões que mudam rapidamente.
+Quando moradores acompanham as mudanças nas condições do tempo, o planejamento deve considerar as condições do contexto e também observar as previsões que mudam rapidamente.
 O trabalho de moradores pode melhorar quando as mudanças nas condições do tempo recebem atenção contínua, especialmente durante uma semana de instabilidade.
 Em muitas situações de clima, as previsões que mudam rapidamente representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que o planejamento das atividades depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -190,7 +190,7 @@ Antes de concluir uma atividade de clima, é importante verificar a temperatura,
 Uma solução simples nem sempre resolve todos os problemas de clima; por isso, moradores precisam observar o contexto completo.
 No campo de ciência de dados, analistas organizam conjuntos de informações antes de iniciar uma investigação, considerando valores ausentes, formatos e registros repetidos.
 Uma decisão relacionada a ciência de dados precisa levar em conta valores ausentes, formatos e registros repetidos, pois esses fatores influenciam diretamente a qualidade das conclusões.
-Quando analistas organizam conjuntos de informações, o planejamento deve considerar antes de iniciar uma investigação e também observar os padrões distorcidos por dados incompletos.
+Quando analistas organizam conjuntos de informações, o planejamento deve considerar as condições do contexto e também observar os padrões distorcidos por dados incompletos.
 O trabalho de analistas pode melhorar quando conjuntos de informações recebem atenção contínua, especialmente antes de iniciar uma investigação.
 Em muitas situações de ciência de dados, os padrões distorcidos por dados incompletos representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a qualidade das conclusões depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -199,7 +199,7 @@ Uma solução simples nem sempre resolve todos os problemas de ciência de dados
 O registro das etapas ajuda analistas a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de programação, desenvolvedores dividem um problema complexo em partes menores ao implementar uma funcionalidade, considerando entradas, processamento, saídas e condições de erro.
 Uma decisão relacionada a programação precisa levar em conta entradas, processamento, saídas e condições de erro, pois esses fatores influenciam diretamente a manutenção do código.
-Quando desenvolvedores dividem um problema complexo em partes menores, o planejamento deve considerar ao implementar uma funcionalidade e também observar a criação de dependências desnecessárias.
+Quando desenvolvedores dividem um problema complexo em partes menores, o planejamento deve considerar as condições do contexto e também observar a criação de dependências desnecessárias.
 O trabalho de desenvolvedores pode melhorar quando um problema complexo em partes menores recebem atenção contínua, especialmente ao implementar uma funcionalidade.
 Em muitas situações de programação, a criação de dependências desnecessárias representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a manutenção do código depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -208,7 +208,7 @@ Uma solução simples nem sempre resolve todos os problemas de programação; po
 O registro das etapas ajuda desenvolvedores a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de redes, administradores monitoram o tráfego da rede em uma infraestrutura compartilhada, considerando a latência, a disponibilidade e as perdas de pacotes.
 Uma decisão relacionada a redes precisa levar em conta a latência, a disponibilidade e as perdas de pacotes, pois esses fatores influenciam diretamente a estabilidade da conexão.
-Quando administradores monitoram o tráfego da rede, o planejamento deve considerar em uma infraestrutura compartilhada e também observar a saturação de um equipamento.
+Quando administradores monitoram o tráfego da rede, o planejamento deve considerar as condições do contexto e também observar a saturação de um equipamento.
 O trabalho de administradores pode melhorar quando o tráfego da rede recebem atenção contínua, especialmente em uma infraestrutura compartilhada.
 Em muitas situações de redes, a saturação de um equipamento representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a estabilidade da conexão depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -217,7 +217,7 @@ Uma solução simples nem sempre resolve todos os problemas de redes; por isso, 
 O registro das etapas ajuda administradores a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de bibliotecas, bibliotecários catalogam novas obras recebidas ao atualizar o acervo, considerando autoria, assunto, edição e localização.
 Uma decisão relacionada a bibliotecas precisa levar em conta autoria, assunto, edição e localização, pois esses fatores influenciam diretamente a busca por materiais.
-Quando bibliotecários catalogam novas obras recebidas, o planejamento deve considerar ao atualizar o acervo e também observar a classificação inconsistente.
+Quando bibliotecários catalogam novas obras recebidas, o planejamento deve considerar as condições do contexto e também observar a classificação inconsistente.
 O trabalho de bibliotecários pode melhorar quando novas obras recebidas recebem atenção contínua, especialmente ao atualizar o acervo.
 Em muitas situações de bibliotecas, a classificação inconsistente representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que a busca por materiais depende de informações claras, acompanhamento regular e avaliação dos resultados.
@@ -226,7 +226,7 @@ Uma solução simples nem sempre resolve todos os problemas de bibliotecas; por 
 O registro das etapas ajuda bibliotecários a compreender o que funcionou, o que falhou e quais mudanças podem ser feitas na próxima tentativa.
 No campo de turismo, viajantes planejam um roteiro de visita antes de conhecer uma cidade, considerando distâncias, horários, acessibilidade e custos.
 Uma decisão relacionada a turismo precisa levar em conta distâncias, horários, acessibilidade e custos, pois esses fatores influenciam diretamente o aproveitamento do passeio.
-Quando viajantes planejam um roteiro de visita, o planejamento deve considerar antes de conhecer uma cidade e também observar mudanças de funcionamento em feriados.
+Quando viajantes planejam um roteiro de visita, o planejamento deve considerar as condições do contexto e também observar mudanças de funcionamento em feriados.
 O trabalho de viajantes pode melhorar quando um roteiro de visita recebem atenção contínua, especialmente antes de conhecer uma cidade.
 Em muitas situações de turismo, mudanças de funcionamento em feriados representa um desafio que exige análise cuidadosa e medidas proporcionais.
 A experiência mostra que o aproveitamento do passeio depende de informações claras, acompanhamento regular e avaliação dos resultados.
