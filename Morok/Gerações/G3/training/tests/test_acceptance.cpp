@@ -49,6 +49,10 @@ void test_phase_case_counts_and_model_comparison() {
     assert(phase1.expected_cases == 20U);
     assert(phase1.evaluated_cases == 20U);
     assert(phase1.phase == "phase1_denoising");
+    for (const auto& item : phase1.cases) {
+        assert(item.corruption_rate_valid);
+        assert(item.corruption_ratio >= 0.20 && item.corruption_ratio <= 0.30);
+    }
 
     const auto conversation = make_dataset(30U, "phase2_mixed");
     const auto phase2 = evaluate_practical(

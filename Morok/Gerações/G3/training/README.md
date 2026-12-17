@@ -144,7 +144,7 @@ As categorias e quantidades são contratos obrigatórios:
 - `phase3_basic`: exatamente 30 perguntas básicas para regressão.
 - `phase3_difficult`: exatamente 20 perguntas difíceis para refinamento.
 
-A Fase 1 mede recall de palavras-chave (meta de 85%). A Fase 2 usa similaridade lexical de 80% como filtro automático e exige ao menos 27/30 casos. Isso não mede coerência semântica: a revisão humana continua obrigatória. A Fase 3 compara o candidato com o modelo aprovado da Fase 2: nenhuma regressão nos 30 casos básicos e melhora mensurável em pelo menos 18 dos 20 casos difíceis.
+A Fase 1 exige distância de edição por caracteres entre entrada e alvo de 20–30% e mede recall de palavras-chave (meta de 85%). A Fase 2 usa similaridade lexical de 80% como filtro automático e exige ao menos 27/30 casos. Isso não mede coerência semântica: a revisão humana continua obrigatória. A Fase 3 compara o candidato com o modelo aprovado da Fase 2: nenhuma regressão nos 30 casos básicos e melhora mensurável em pelo menos 18 dos 20 casos difíceis.
 
 A aprovação humana é registrada em TSV, uma linha por `example_id`:
 
