@@ -92,7 +92,7 @@ Para uma geração de produção, amplie a cobertura com diálogos multi-turno, 
 
 ## Corpus textual da Fase 1 — Denoising
 
-O corpus textual inicial da Fase 1 está em `phase1_corpus_ptbr_v1.txt`. Ele contém 395 sentenças distintas em português brasileiro, com linguagem cotidiana e formal, descrições, instruções, diálogos curtos e vocabulário de áreas como educação, ciência, tecnologia, meio ambiente, trabalho, transporte, história, economia e atividades diárias.
+O corpus textual inicial da Fase 1 está em `phase1_corpus_ptbr_v1.txt`. Ele contém 395 linhas de texto, segmentadas pelo preparador em 397 sentenças distintas em português brasileiro, com linguagem cotidiana e formal, descrições, instruções, diálogos curtos e vocabulário de áreas como educação, ciência, tecnologia, meio ambiente, trabalho, transporte, história, economia e atividades diárias.
 
 O conteúdo foi redigido especificamente para este projeto. Não é uma coleta de conversas privadas nem um conjunto de respostas de avaliação. As sentenças são material de treino para reconstrução textual; não devem ser interpretadas como uma base de conhecimento factual validada.
 
