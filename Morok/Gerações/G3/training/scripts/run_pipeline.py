@@ -75,9 +75,14 @@ def validate_holdout_separation(corpus: Path, phase2_dataset: Path,
         raise PipelineBlocked(
             f"phase-3 curated dataset must contain 500-1000 examples; got {len(curated_records)}"
         )
-    if any(item.get("sensitive", False) or float(item.get("quality", 1.0)) < 1.0
+    if any(item.get("sensitive", False) or float(item.get("quality", 1.0)) != 1.0
            for item in acceptance_records):
         raise PipelineBlocked("acceptance cases must be non-sensitive and fully reviewed (quality=1.0)")
+    if any(item.get("review_status") is not None and
+           str(item["review_status"]).strip().casefold() not in
+           {"approved", "reviewed", "human-reviewed", "human_reviewed"}
+           for item in acceptance_records):
+        raise PipelineBlocked("acceptance suite contains pending or unapproved human review status")
 
     phase2_questions: set[str] = set()
     for item in phase2_records:

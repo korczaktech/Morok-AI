@@ -47,6 +47,11 @@ def prepare(curated_path: Path, replay_path: Path, output_path: Path) -> tuple[i
     if any(item.get("sensitive", False) or float(item.get("quality", 1.0)) != 1.0
            for item in curated):
         raise ValueError("curated difficult examples must be non-sensitive and fully reviewed")
+    if any(item.get("review_status") is not None and
+           str(item["review_status"]).strip().casefold() not in
+           {"approved", "reviewed", "human-reviewed", "human_reviewed"}
+           for item in curated):
+        raise ValueError("curated difficult examples contain a pending or unapproved review status")
     if any(item.get("sensitive", False) for item in replay):
         raise ValueError("sensitive phase-2 examples cannot be replayed into phase 3")
 

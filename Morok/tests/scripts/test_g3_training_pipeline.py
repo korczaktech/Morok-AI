@@ -71,7 +71,7 @@ class PipelineIntegrityTests(unittest.TestCase):
             approved["quality"] = 1.0
             records.append(approved)
             pending = record("pending-1", "expanded")
-            pending["quality"] = 0.8
+            pending["quality"] = 1.0
             pending["review_status"] = "pending-human-review"
             records.append(pending)
             low_quality = record("low-1", "expanded")

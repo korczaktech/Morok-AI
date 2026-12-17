@@ -42,16 +42,6 @@ def prepare(source_path: Path, output_path: Path) -> dict[str, int]:
             if item.get("sensitive", False):
                 excluded_sensitive += 1
                 continue
-            try:
-                quality = float(item.get("quality", 1.0))
-            except (TypeError, ValueError) as exc:
-                raise ValueError(f"{source_path}:{line_number}: invalid quality") from exc
-            if not 0.0 <= quality <= 1.0:
-                raise ValueError(f"{source_path}:{line_number}: quality outside [0,1]")
-            if quality < 1.0:
-                excluded_low_quality += 1
-                continue
-
             review_status = item.get("review_status")
             if review_status is not None:
                 if not isinstance(review_status, str):
@@ -64,6 +54,16 @@ def prepare(source_path: Path, output_path: Path) -> dict[str, int]:
                 if normalized_status not in APPROVED_REVIEW_STATUSES:
                     excluded_unreviewed += 1
                     continue
+
+            try:
+                quality = float(item.get("quality", 1.0))
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"{source_path}:{line_number}: invalid quality") from exc
+            if not 0.0 <= quality <= 1.0:
+                raise ValueError(f"{source_path}:{line_number}: quality outside [0,1]")
+            if quality < 1.0:
+                excluded_low_quality += 1
+                continue
 
             example_id = item["example_id"]
             group_id = item["group_id"]
