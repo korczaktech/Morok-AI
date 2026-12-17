@@ -15,6 +15,7 @@ import sys
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 PREPARE_REFINEMENT = SCRIPT_DIR / "prepare_refinement.py"
+PREPARE_SFT = SCRIPT_DIR / "prepare_sft_dataset.py"
 
 
 class PipelineBlocked(RuntimeError):
@@ -357,6 +358,7 @@ def promote(best: Path, approved: Path) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepare-denoising", type=Path, required=True)
+    parser.add_argument("--prepare-sft", type=Path, required=True)
     parser.add_argument("--prepare-replay", type=Path, required=True)
     parser.add_argument("--train", type=Path, required=True)
     parser.add_argument("--accept", type=Path, required=True)
@@ -376,6 +378,8 @@ def main() -> int:
         for executable in (args.prepare_denoising, args.prepare_replay, args.train, args.accept, args.export_checkpoint):
             if not executable.is_file():
                 raise PipelineBlocked(f"executable not found: {executable}")
+        if not PREPARE_SFT.is_file() or not PREPARE_REFINEMENT.is_file():
+            raise PipelineBlocked("required G3 dataset preparation scripts are missing")
         for data in (args.corpus, args.phase2_dataset,
                      args.phase3_curated_dataset, args.acceptance_dataset):
             if not data.is_file():
@@ -435,8 +439,36 @@ def main() -> int:
                       reviews["phase1"], args.accept)
         approved1 = promote(best1, run_dir / "phase1" / "phase1.approved.g3ckpt")
 
+        phase2_dir = run_dir / "phase2"
+        phase2_dir.mkdir(parents=True, exist_ok=True)
+        phase2_training_dataset = phase2_dir / "phase2-reviewed.jsonl"
+        phase2_manifest = phase2_dir / "phase2-filter-config.json"
+        phase2_filter_settings = {
+            "source_sha256": sha256(args.phase2_dataset),
+            "policy": "quality=1.0; non-sensitive; review_status approved or absent",
+        }
+        prior_phase2_manifest = (
+            json.loads(phase2_manifest.read_text(encoding="utf-8"))
+            if phase2_manifest.exists() else None
+        )
+        if prior_phase2_manifest is not None and prior_phase2_manifest.get("settings") != phase2_filter_settings:
+            raise PipelineBlocked("phase-2 source or review filter changed; use a new --run-dir")
+        if phase2_training_dataset.exists() and prior_phase2_manifest is None:
+            raise PipelineBlocked("filtered phase-2 dataset exists without its config manifest")
+        if not phase2_training_dataset.exists():
+            run([sys.executable, str(PREPARE_SFT),
+                 str(args.phase2_dataset), str(phase2_training_dataset)])
+        phase2_filtered_hash = sha256(phase2_training_dataset)
+        if prior_phase2_manifest is not None and prior_phase2_manifest.get("dataset_sha256") != phase2_filtered_hash:
+            raise PipelineBlocked("filtered phase-2 dataset changed; use a new --run-dir")
+        if prior_phase2_manifest is None:
+            phase2_manifest.write_text(json.dumps({
+                "settings": phase2_filter_settings,
+                "dataset_sha256": phase2_filtered_hash,
+            }, indent=2) + "\n", encoding="utf-8")
+
         model2, best2 = train_stage(
-            "phase2", args.phase2_dataset, approved1, run_dir, args.train, args.export_checkpoint,
+            "phase2", phase2_training_dataset, approved1, run_dir, args.train, args.export_checkpoint,
             epochs=50, learning_rate=5.0e-4, patience=5,
             question_corruption_rate=0.25, seed=args.seed)
         report2 = run_dir / "phase2" / "acceptance.jsonl"
@@ -447,7 +479,7 @@ def main() -> int:
         replay = run_dir / "phase3" / "phase2-replay.jsonl"
         phase3_dataset = run_dir / "phase3" / "phase3-curated-plus-replay.jsonl"
         phase3_dataset.parent.mkdir(parents=True, exist_ok=True)
-        run([str(args.prepare_replay), str(args.phase2_dataset), str(approved2),
+        run([str(args.prepare_replay), str(phase2_training_dataset), str(approved2),
              str(replay), "1.0", str(args.seed)])
         run([sys.executable, str(PREPARE_REFINEMENT),
              str(args.phase3_curated_dataset), str(replay), str(phase3_dataset)])

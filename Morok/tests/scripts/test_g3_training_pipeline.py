@@ -15,6 +15,11 @@ PIPELINE_SPEC = importlib.util.spec_from_file_location("run_pipeline", PIPELINE_
 PIPELINE = importlib.util.module_from_spec(PIPELINE_SPEC)
 PIPELINE_SPEC.loader.exec_module(PIPELINE)
 
+SFT_FILTER_SCRIPT = SCRIPT.parent / "prepare_sft_dataset.py"
+SFT_FILTER_SPEC = importlib.util.spec_from_file_location("prepare_sft_dataset", SFT_FILTER_SCRIPT)
+SFT_FILTER = importlib.util.module_from_spec(SFT_FILTER_SPEC)
+SFT_FILTER_SPEC.loader.exec_module(SFT_FILTER)
+
 
 def record(identifier: str, source: str) -> dict:
     return {
@@ -55,6 +60,31 @@ class PrepareRefinementTests(unittest.TestCase):
 
 
 class PipelineIntegrityTests(unittest.TestCase):
+
+    def test_sft_filter_excludes_pending_and_low_quality_records(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.jsonl"
+            output = root / "reviewed.jsonl"
+            records = []
+            approved = record("approved-1", "curated")
+            approved["quality"] = 1.0
+            records.append(approved)
+            pending = record("pending-1", "expanded")
+            pending["quality"] = 0.8
+            pending["review_status"] = "pending-human-review"
+            records.append(pending)
+            low_quality = record("low-1", "expanded")
+            low_quality["quality"] = 0.7
+            low_quality["review_status"] = "approved"
+            records.append(low_quality)
+            source.write_text("".join(json.dumps(item) + "\n" for item in records), encoding="utf-8")
+            report = SFT_FILTER.prepare(source, output)
+            self.assertEqual(report["training_examples"], 1)
+            self.assertEqual(report["excluded_pending_review"], 1)
+            self.assertEqual(report["excluded_low_quality"], 1)
+            self.assertEqual(len(SFT_FILTER.load_jsonl_records(output)), 1)
+
     def test_holdout_separation_rejects_training_overlap(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

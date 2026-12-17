@@ -174,7 +174,7 @@ Pré-requisitos de dados:
 - Dataset curado da Fase 3 com 500 a 1.000 exemplos difíceis revisados.
 - Um único JSONL de aceitação independente com 20 casos `phase1_denoising`, 30 `phase2_mixed`, 30 `phase3_basic` e 20 `phase3_difficult`.
 
-O dataset curado da Fase 3 não deve conter os casos do conjunto de aceitação. O replay é extraído automaticamente apenas dos índices do split de treino guardados no checkpoint aprovado da Fase 2; validação e teste não são copiados. O preparador combina o replay com os exemplos difíceis e rejeita IDs e perguntas duplicados.
+O dataset SFT da Fase 2 é filtrado antes do treino: registros com qualidade inferior a 1.0, sensíveis ou pendentes de revisão humana são excluídos. No corpus v1.1, isso mantém apenas as 131 intenções originais revisadas e exclui as 104 expansões pendentes. O dataset curado da Fase 3 não deve conter os casos do conjunto de aceitação. O replay é extraído automaticamente apenas dos índices do split de treino guardados no checkpoint aprovado da Fase 2; validação e teste não são copiados. O preparador combina o replay com os exemplos difíceis e rejeita IDs e perguntas duplicados.
 
 Compile os executáveis:
 
@@ -188,6 +188,7 @@ Execute o ciclo:
 ```sh
 python3 Morok/Gerações/G3/training/scripts/run_pipeline.py \
   --prepare-denoising Morok/build/morok-g3-prepare-denoising \
+  --prepare-sft Morok/Gerações/G3/training/scripts/prepare_sft_dataset.py \
   --prepare-replay Morok/build/morok-g3-prepare-replay \
   --export-checkpoint Morok/build/morok-g3-export-checkpoint \
   --train Morok/build/morok-g3-train \
