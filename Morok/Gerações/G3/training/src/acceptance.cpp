@@ -4,6 +4,7 @@
 #include "morok/g3/training/evaluation.hpp"
 
 #include <unicode/uchar.h>
+#include <unicode/utf16.h>
 #include <unicode/unistr.h>
 
 #include <algorithm>
@@ -14,6 +15,7 @@
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <unordered_map>
 #include <unordered_set>
 
 namespace morok::g3::training {

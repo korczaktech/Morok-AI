@@ -131,3 +131,34 @@ Sucesso | Pergunta 001/705 | CORRETO | Nivel lexical: 92.4%
 Cada tentativa também é registrada em `answer-analysis.jsonl`, com pergunta, resposta de referência, resposta gerada, nível lexical, limiar e classificação. O relatório é salvo junto ao artefato do ciclo SFT ou da execução RL.
 
 **Limite:** similaridade lexical é uma verificação automática de proximidade textual, não uma prova de equivalência semântica ou factual. Respostas corretas formuladas com palavras diferentes podem receber pontuação baixa; respostas lexicalmente parecidas também podem conter erros de significado. Os resultados devem ser tratados como sinal de triagem, não como avaliação humana definitiva.
+
+
+## Avaliação prática e autorização das etapas
+
+O executável `morok-g3-accept` avalia um conjunto de aceitação separado do corpus de treinamento. Ele não usa o split de treino para aprovar o próprio modelo.
+
+As categorias e quantidades são contratos obrigatórios:
+
+- `phase1_denoising`: exatamente 20 pares de texto corrompido e texto limpo.
+- `phase2_mixed`: exatamente 30 perguntas inéditas de diferentes intenções.
+- `phase3_basic`: exatamente 30 perguntas básicas para regressão.
+- `phase3_difficult`: exatamente 20 perguntas difíceis para refinamento.
+
+A Fase 1 mede recall de palavras-chave (meta de 85%). A Fase 2 usa similaridade lexical de 80% como filtro automático e exige ao menos 27/30 casos. Isso não mede coerência semântica: a revisão humana continua obrigatória. A Fase 3 compara o candidato com o modelo aprovado da Fase 2: nenhuma regressão nos 30 casos básicos e melhora mensurável em pelo menos 18 dos 20 casos difíceis.
+
+A aprovação humana é registrada em TSV, uma linha por `example_id`:
+
+- Fases 1 e 2: `example_id<TAB>approved` ou `example_id<TAB>rejected`.
+- Fase 3: casos `phase3_basic` usam `approved` ou `regressed`; casos `phase3_difficult` usam `improved` ou `not_improved`.
+
+A revisão exige 17/20 aprovações humanas na Fase 1, 27/30 na Fase 2 e, na Fase 3, 30/30 casos básicos aprovados e pelo menos 18/20 difíceis marcados como melhorados. Sem manifesto de revisão, o relatório fica pendente e o checkpoint não pode ser promovido.
+
+Exemplos:
+
+```sh
+Morok/build/morok-g3-accept phase1 acceptance.jsonl candidate.morok phase1-report.jsonl review-phase1.tsv
+Morok/build/morok-g3-accept phase2 acceptance.jsonl candidate.morok phase2-report.jsonl review-phase2.tsv
+Morok/build/morok-g3-accept phase3 acceptance.jsonl candidate.morok phase3-report.jsonl phase2-approved.morok review-phase3.tsv
+```
+
+O status lexical é apenas uma triagem automatizada. Não é uma prova de verdade factual, coerência, segurança ou equivalência semântica.
