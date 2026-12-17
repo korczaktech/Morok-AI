@@ -255,6 +255,56 @@ void test_early_stopping_saves_and_restores_best_checkpoint() {
     std::filesystem::remove(best_path);
 }
 
+void test_early_stopping_restores_best_without_disk_checkpoint() {
+    const auto dataset_path = temporary("morok-g3-early-memory-dataset.jsonl");
+    const auto baseline_metrics = temporary("morok-g3-early-memory-baseline.jsonl");
+    const auto stopped_metrics = temporary("morok-g3-early-memory-stopped.jsonl");
+    {
+        std::ofstream out(dataset_path);
+        for (int i = 0; i < 12; ++i) {
+            out << "{\"example_id\":\"memory-" << i
+                << "\",\"group_id\":\"memory-group-" << i
+                << "\",\"category\":\"general\",\"question\":\"Pergunta " << i
+                << "\",\"answer\":\"Resposta " << i
+                << "\",\"source\":\"early-memory-test\",\"language\":\"pt-BR\","
+                   "\"dataset_version\":\"early-memory-v1\"}\n";
+        }
+    }
+    const auto dataset = load_jsonl(dataset_path);
+    TrainingConfig baseline;
+    baseline.epochs = 1U;
+    baseline.seed = 773U;
+    baseline.maximum_variants_per_example = 1U;
+    baseline.learning_rate = 1.0e-3;
+    baseline.minimum_learning_rate = 1.0e-3;
+    baseline.warmup_fraction = 0.0;
+    baseline.variational_dropout = 0.0;
+    baseline.perturbation.probability = 0.0;
+    baseline.label_smoothing = 0.0;
+    baseline.early_stopping_patience = 0U;
+    baseline.metrics_jsonl = baseline_metrics;
+    morok::g3::neural::G3Backend expected_backend(
+        morok::g3::neural::G3Config{773U, 1.0e-5F});
+    (void)train(expected_backend, dataset, baseline);
+    const auto expected_weights = capture_g3_model_weights(expected_backend);
+
+    auto stopped = baseline;
+    stopped.epochs = 5U;
+    stopped.early_stopping_patience = 1U;
+    stopped.early_stopping_min_delta = 1.0e6;
+    stopped.metrics_jsonl = stopped_metrics;
+    morok::g3::neural::G3Backend stopped_backend(
+        morok::g3::neural::G3Config{773U, 1.0e-5F});
+    const auto report = train(stopped_backend, dataset, stopped);
+    assert(report.early_stopped);
+    assert(report.completed_epochs == 2U);
+    assert(capture_g3_model_weights(stopped_backend) == expected_weights);
+
+    std::filesystem::remove(dataset_path);
+    std::filesystem::remove(baseline_metrics);
+    std::filesystem::remove(stopped_metrics);
+}
+
 void test_epoch_boundary_checkpoint_resume_matches_uninterrupted_training() {
     const auto dataset_path = temporary("morok-g3-resume-dataset.jsonl");
     const auto baseline_metrics = temporary("morok-g3-resume-baseline.jsonl");
@@ -329,6 +379,7 @@ int main() {
     test_cross_entropy_and_perturbations();
     test_training_updates_model_and_logs_per_example();
     test_early_stopping_saves_and_restores_best_checkpoint();
+    test_early_stopping_restores_best_without_disk_checkpoint();
     test_epoch_boundary_checkpoint_resume_matches_uninterrupted_training();
     return 0;
 }

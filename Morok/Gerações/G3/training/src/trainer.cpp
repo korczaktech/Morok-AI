@@ -902,6 +902,8 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
     std::size_t best_epoch = 0U;
     bool stopped_in_checkpoint = false;
     bool has_best_checkpoint = false;
+    bool has_best_model_weights = false;
+    std::vector<float> best_model_weights;
     G3TrainingCheckpoint best_checkpoint;
     const auto config_snapshot = training_config_snapshot(config);
     const auto checkpoint_destination = !config.checkpoint_path.empty()
@@ -951,6 +953,8 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
                 throw std::runtime_error("G3 resume requires its matching best-validation checkpoint");
             best_checkpoint = *best_loaded.value_if();
             has_best_checkpoint = true;
+            best_model_weights = best_checkpoint.model_weights;
+            has_best_model_weights = !best_model_weights.empty();
         }
     } else {
         report.run_id = "g3-sft-" + std::to_string(config.seed) + "-" +
@@ -1017,6 +1021,8 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
             best_validation_loss = validation_loss;
             epochs_without_improvement = 0U;
             best_epoch = epoch;
+            best_model_weights = capture_g3_model_weights(backend);
+            has_best_model_weights = true;
         } else if (config.early_stopping_patience > 0U) {
             ++epochs_without_improvement;
         }
@@ -1088,8 +1094,8 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
     }
     report.best_epoch = best_epoch;
     const bool training_finished = report.early_stopped || report.completed_epochs >= config.epochs;
-    if (training_finished && has_best_checkpoint) {
-        const auto restored = restore_g3_model_weights(best_checkpoint.model_weights, backend);
+    if (training_finished && has_best_model_weights) {
+        const auto restored = restore_g3_model_weights(best_model_weights, backend);
         if (!restored)
             throw std::runtime_error("G3 best-validation model weights could not be restored");
     }
