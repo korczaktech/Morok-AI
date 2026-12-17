@@ -110,7 +110,7 @@ python3 Morok/Gerações/G3/training/dataset/expand_linguistic_variants.py \
   --count 40
 ```
 
-O gerador processa uma frase por chamada, exige exatamente 40 respostas, rejeita duplicatas normalizadas e paráfrases quase idênticas (similaridade textual >= 0,92), e grava cada frase concluída imediatamente para permitir retomada. O TSV `phase1_paraphrases_v1.review.tsv` contém uma linha por candidata. Decisões aceitas: `approved` e `rejected`; não deixe `TODO`.
+O gerador processa uma frase por chamada, exige exatamente 40 respostas, rejeita duplicatas normalizadas e paráfrases quase idênticas (similaridade textual >= 0,98), e grava cada frase concluída imediatamente para permitir retomada. O TSV `phase1_paraphrases_v1.review.tsv` contém uma linha por candidata. Decisões aceitas: `approved` e `rejected`; não deixe `TODO`.
 
 O manifesto JSONL é material candidato, não corpus de treino. Nenhuma saída de LLM é considerada correta automaticamente. Revise equivalência semântica, gramática, naturalidade pt-BR, fatos, polaridade, modalidade, tempo verbal, quantidades e nomes próprios. Rejeite qualquer alteração de significado. A revisão humana é obrigatória.
 
