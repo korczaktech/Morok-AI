@@ -925,14 +925,14 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
             checkpoint.train_split != widen_indices(report.splits.train) ||
             checkpoint.validation_split != widen_indices(report.splits.validation) ||
             checkpoint.test_split != widen_indices(report.splits.test) ||
-            checkpoint.completed_epochs >= config.epochs ||
+            checkpoint.completed_epochs > config.epochs ||
             checkpoint.optimizer_first_moment.size() != neural::kTargetParameterCount ||
             checkpoint.optimizer_second_moment.size() != neural::kTargetParameterCount ||
             checkpoint.optimizer_step != checkpoint.scheduler_step ||
             !restore_rng(checkpoint.cpp_rng_state, rng) ||
             !restore_early_stopping_state(checkpoint.training_history,
                 best_validation_loss, epochs_without_improvement, best_epoch,
-                stopped_in_checkpoint) || stopped_in_checkpoint)
+                stopped_in_checkpoint))
             throw std::runtime_error("G3 checkpoint resume state does not match this training run");
         const auto restored = restore_g3_model_weights(checkpoint.model_weights, backend);
         if (!restored) throw std::runtime_error("G3 checkpoint model weights could not be restored");
@@ -951,6 +951,16 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
             best_checkpoint = *best_loaded.value_if();
             best_model_weights = best_checkpoint.model_weights;
             has_best_model_weights = !best_model_weights.empty();
+        }
+        if (stopped_in_checkpoint || checkpoint.completed_epochs == config.epochs) {
+            if (!has_best_model_weights)
+                throw std::runtime_error("completed G3 checkpoint has no recoverable best weights");
+            const auto best_restored = restore_g3_model_weights(best_model_weights, backend);
+            if (!best_restored)
+                throw std::runtime_error("completed G3 checkpoint best weights could not be restored");
+            report.early_stopped = stopped_in_checkpoint;
+            report.best_epoch = best_epoch;
+            return report;
         }
     } else {
         report.run_id = "g3-sft-" + std::to_string(config.seed) + "-" +
