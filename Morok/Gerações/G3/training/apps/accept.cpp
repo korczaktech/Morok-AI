@@ -22,13 +22,15 @@ int main(int argc, char** argv) {
 
         const auto dataset = morok::g3::training::load_jsonl(argv[2]);
         morok::g3::neural::G3Backend candidate;
-        (void)morok::g3::training::load_fp32_model_weights(argv[3], candidate);
+        if (!morok::g3::training::load_fp32_model_weights(argv[3], candidate))
+            throw std::runtime_error("candidate FP32 G3 model artifact is invalid");
         morok::g3::neural::G3Backend baseline;
         const morok::g3::neural::G3Backend* baseline_ptr = nullptr;
         if (phase == morok::g3::training::PracticalPhase::refinement) {
             if (argc < 6)
                 throw std::invalid_argument("phase3 requires the approved phase-2 baseline model");
-            (void)morok::g3::training::load_fp32_model_weights(argv[5], baseline);
+            if (!morok::g3::training::load_fp32_model_weights(argv[5], baseline))
+                throw std::runtime_error("approved phase-2 baseline artifact is invalid");
             baseline_ptr = &baseline;
         } else if (argc > 6) {
             throw std::invalid_argument("phase1/phase2 accept at most one review manifest");

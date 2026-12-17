@@ -44,6 +44,11 @@ def prepare(curated_path: Path, replay_path: Path, output_path: Path) -> tuple[i
         raise ValueError("replay dataset is empty; phase-2 training examples are required")
     if any(not item["source"].startswith("phase2-replay:") for item in replay):
         raise ValueError("replay dataset must originate from morok-g3-prepare-replay")
+    if any(item.get("sensitive", False) or float(item.get("quality", 1.0)) != 1.0
+           for item in curated):
+        raise ValueError("curated difficult examples must be non-sensitive and fully reviewed")
+    if any(item.get("sensitive", False) for item in replay):
+        raise ValueError("sensitive phase-2 examples cannot be replayed into phase 3")
 
     ids: set[str] = set()
     questions: set[str] = set()
