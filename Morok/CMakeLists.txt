@@ -224,6 +224,11 @@ if(MOROK_BUILD_APPS)
     set_target_properties(morok_g3_prepare_replay PROPERTIES OUTPUT_NAME "morok-g3-prepare-replay")
     morok_enable_sanitizers(morok_g3_prepare_replay)
 
+    add_executable(morok_g3_export_checkpoint Gerações/G3/training/apps/export_checkpoint.cpp)
+    target_link_libraries(morok_g3_export_checkpoint PRIVATE Morok::G3::Training Morok::G3::Inference morok_build_options)
+    set_target_properties(morok_g3_export_checkpoint PROPERTIES OUTPUT_NAME "morok-g3-export-checkpoint")
+    morok_enable_sanitizers(morok_g3_export_checkpoint)
+
     add_executable(morok_g3_train Gerações/G3/training/apps/train.cpp)
     target_link_libraries(morok_g3_train PRIVATE Morok::G3::Training Morok::G3::Inference morok_build_options)
     set_target_properties(morok_g3_train PROPERTIES OUTPUT_NAME "morok-g3-train")
@@ -308,7 +313,7 @@ endif()
 if(MOROK_BUILD_APPS)
     install(TARGETS morok_cli morok_convert morok_evaluate morok_train_cli
         morok_train morok_benchmark morok_generate morok_reinforce morok_complete morok_g1_profile_evaluate
-        morok_g2_tsukuyomi_train morok_g2_tsukuyomi_generate morok_g3_prepare_denoising morok_g3_prepare_replay morok_g3_train morok_g3_evaluate morok_g3_accept morok_g3_analyze morok_g3_reinforce morok_g3_generate morok_g3_quantize RUNTIME DESTINATION bin)
+        morok_g2_tsukuyomi_train morok_g2_tsukuyomi_generate morok_g3_prepare_denoising morok_g3_prepare_replay morok_g3_export_checkpoint morok_g3_train morok_g3_evaluate morok_g3_accept morok_g3_analyze morok_g3_reinforce morok_g3_generate morok_g3_quantize RUNTIME DESTINATION bin)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         install(TARGETS morok_server RUNTIME DESTINATION bin)
     endif()
