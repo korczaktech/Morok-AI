@@ -19,16 +19,18 @@ def digest(text: str) -> str:
 def read_sources(path: Path) -> list[str]:
     raw = path.read_bytes().decode("utf-8", errors="strict")
     result, seen = [], set()
-    for number, line in enumerate(raw.splitlines(), 1):
-        text = unicodedata.normalize("NFC", line).strip()
-        if not text:
-            continue
-        if any(ord(ch) < 32 and ch != "\t" for ch in text):
-            raise ValueError(f"caractere de controle na linha {number}")
-        key = normalize(text)
-        if key and key not in seen:
-            seen.add(key)
-            result.append(text)
+    for line_number, line in enumerate(raw.splitlines(), 1):
+        if any(ord(ch) < 32 and ch != "\t" for ch in line):
+            raise ValueError(f"caractere de controle na linha {line_number}")
+        # Mirror the C++ denoising sentence boundaries: . ! ? and ellipsis.
+        for match in re.finditer(r"[^.!?…]+[.!?…]?", line):
+            text = unicodedata.normalize("NFC", match.group(0)).strip()
+            if not text:
+                continue
+            key = normalize(text)
+            if key and key not in seen:
+                seen.add(key)
+                result.append(text)
     if not result:
         raise ValueError("corpus de entrada vazio")
     return result
