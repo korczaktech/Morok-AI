@@ -1,0 +1,37 @@
+#include "morok/g3/training/denoising.hpp"
+#include "morok/g3/training/dataset.hpp"
+#include <cassert>
+#include <filesystem>
+#include <fstream>
+#include <set>
+int main() {
+    using namespace morok::g3::training;
+    const auto base=std::filesystem::temp_directory_path();
+    const auto corpus=base/"morok-g3-denoising-source.txt";
+    const auto output=base/"morok-g3-denoising-output.jsonl";
+    {std::ofstream out(corpus,std::ios::binary|std::ios::trunc);
+     out<<"O português possui palavras com acentos e cedilha. A rede aprende relações entre caracteres e palavras!\n"
+          "Esta frase contém informação suficiente para ser reconstruída.\n"
+          "O português possui palavras com acentos e cedilha.\n";}
+    std::filesystem::remove(output);
+    DenoisingConfig c;c.variants_per_sentence=3;c.corruption_rate=0.30;c.seed=12345;
+    const auto report=prepare_denoising_dataset(corpus,output,c);
+    assert(report.sentences_read==4&&report.sentences_accepted==3&&report.duplicate_sentences==1);
+    assert(report.examples_written==9);
+    const auto data=load_jsonl(output);assert(data.examples.size()==9);
+    std::set<std::string> groups;
+    for(const auto& e:data.examples){
+        assert(e.category=="denoising"&&e.language=="pt-BR");
+        assert(e.dataset_version=="g3-denoising-v1"&&e.question!=e.answer);
+        groups.insert(e.group_id);
+    }
+    assert(groups.size()==3);
+    const auto splits=split_by_group_id(data,SplitConfig{0.60,0.20,0.20,19});
+    std::set<std::string> train,valid,test;
+    for(auto i:splits.train)train.insert(data.examples[i].group_id);
+    for(auto i:splits.validation)valid.insert(data.examples[i].group_id);
+    for(auto i:splits.test)test.insert(data.examples[i].group_id);
+    for(const auto& g:train){assert(!valid.contains(g));assert(!test.contains(g));}
+    for(const auto& g:valid)assert(!test.contains(g));
+    std::filesystem::remove(corpus);std::filesystem::remove(output);
+}

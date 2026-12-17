@@ -280,6 +280,15 @@ morok_enable_sanitizers(morok_test_g3_profiles)
 add_test(NAME g3.profiles COMMAND morok_test_g3_profiles)
 set_tests_properties(g3.profiles PROPERTIES LABELS "g3;profiles;isolation" TIMEOUT 60)
 
+# G3 denoising corpus preparation and grouped split integrity.
+add_executable(morok_test_g3_denoising
+    ../Gerações/G3/training/tests/test_denoising.cpp)
+target_link_libraries(morok_test_g3_denoising
+    PRIVATE Morok::G3::Training morok_build_options)
+morok_enable_sanitizers(morok_test_g3_denoising)
+add_test(NAME g3.denoising COMMAND morok_test_g3_denoising)
+set_tests_properties(g3.denoising PROPERTIES LABELS "g3;denoising;dataset" TIMEOUT 60)
+
 # G3 supervised dataset pipeline, causal loss, truncated BPTT and AdamW.
 add_executable(morok_test_g3_training
     ../Gerações/G3/training/tests/test_training.cpp)
