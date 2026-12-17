@@ -852,7 +852,11 @@ TrainingReport train(neural::G3Backend& backend, const Dataset& dataset,
         const auto expanded = expand_controlled(dataset.examples[index],
             config.maximum_variants_per_example, expansion_rng());
         for (auto item : expanded) {
-            item.question = perturb_question(item.question, config.perturbation, expansion_rng);
+            // Denoising examples already contain controlled corruption. Applying
+            // the conversational perturbation again would shift the noise rate
+            // and make the clean target unnecessarily ambiguous.
+            if (item.category != "denoising")
+                item.question = perturb_question(item.question, config.perturbation, expansion_rng);
             train_examples.push_back(std::move(item));
         }
     }

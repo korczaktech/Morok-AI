@@ -2,6 +2,7 @@
 #include "morok/g3/training/dataset.hpp"
 #include <unicode/uchar.h>
 #include <unicode/unistr.h>
+#include <unicode/utf16.h>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -43,7 +44,7 @@ std::string trim(std::string s) {
     std::string r;t.tempSubStringBetween(a,b).toUTF8String(r);return r;
 }
 std::vector<std::string> split(std::string_view s) {
-    auto t=icu::UnicodeString::fromUTF8(icu::StringPiece(s.data(),static_cast<int32_t>(s.size())));
+    auto t=icu::UnicodeString::fromUTF8(std::string(s));
     std::vector<std::string> out;int32_t start=0;
     for(int32_t i=0;i<t.length();){const auto cp=t.char32At(i);i+=U16_LENGTH(cp);
         if(cp=='.'||cp=='!'||cp=='?'||cp==0x2026){std::string v;t.tempSubStringBetween(start,i).toUTF8String(v);v=trim(std::move(v));if(!v.empty())out.push_back(std::move(v));start=i;}}
