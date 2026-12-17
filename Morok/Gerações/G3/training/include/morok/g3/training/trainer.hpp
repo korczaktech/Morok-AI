@@ -49,8 +49,8 @@ struct TrainingConfig final {
     std::uint64_t seed{42U};
     bool allow_sensitive_examples{false};
     PerturbationConfig perturbation{};
-    // When non-zero, apply the same multi-character corruption used by denoising.
-    // Zero preserves the legacy single-operation perturbation path.
+    // Maximum per-character corruption rate for a 40% clean / 30% mild / 30% moderate
+    // question mixture. Zero preserves the legacy single-operation perturbation path.
     double question_corruption_rate{0.0};
     std::filesystem::path metrics_jsonl;
     std::filesystem::path checkpoint_path;

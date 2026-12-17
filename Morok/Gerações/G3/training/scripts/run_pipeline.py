@@ -166,7 +166,8 @@ def load_acceptance_cases(path: Path, phase: str) -> list[str]:
 
 
 def stage_config(dataset: Path, initial: Path | None, epochs: int,
-                 learning_rate: float, patience: int, seed: int) -> dict:
+                 learning_rate: float, patience: int,
+                 question_corruption_rate: float, seed: int) -> dict:
     return {
         "dataset_sha256": sha256(dataset),
         "initial_checkpoint": str(initial.resolve()) if initial else None,
@@ -177,6 +178,7 @@ def stage_config(dataset: Path, initial: Path | None, epochs: int,
         "early_stopping_min_delta": 1.0e-4,
         "overfit_patience": 2,
         "overfit_min_delta": 1.0e-4,
+        "question_corruption_rate": question_corruption_rate,
         "seed": seed,
     }
 
@@ -184,7 +186,8 @@ def stage_config(dataset: Path, initial: Path | None, epochs: int,
 def train_stage(name: str, dataset: Path, initial: Path | None, run_dir: Path,
                 train_executable: Path, export_executable: Path,
                 epochs: int, learning_rate: float,
-                patience: int, seed: int) -> tuple[Path, Path]:
+                patience: int, question_corruption_rate: float,
+                seed: int) -> tuple[Path, Path]:
     stage_dir = run_dir / name
     stage_dir.mkdir(parents=True, exist_ok=True)
     model = stage_dir / f"{name}.morok"
@@ -193,7 +196,9 @@ def train_stage(name: str, dataset: Path, initial: Path | None, run_dir: Path,
     metrics = stage_dir / f"{name}.metrics.jsonl"
     manifest = stage_dir / "run-config.json"
     completion = stage_dir / "training-complete.json"
-    config = stage_config(dataset, initial, epochs, learning_rate, patience, seed)
+    config = stage_config(
+        dataset, initial, epochs, learning_rate, patience,
+        question_corruption_rate, seed)
 
     if manifest.exists() and json.loads(manifest.read_text(encoding="utf-8")) != config:
         raise PipelineBlocked(
@@ -245,6 +250,7 @@ def train_stage(name: str, dataset: Path, initial: Path | None, run_dir: Path,
         "--overfit-min-delta=0.0001",
         f"--learning-rate={learning_rate}",
         "--minimum-learning-rate=0.00001",
+        f"--question-corruption-rate={question_corruption_rate}",
     ]
     if initial is not None:
         command.append(f"--init-from-checkpoint={initial}")
@@ -421,7 +427,8 @@ def main() -> int:
             }, indent=2) + "\n", encoding="utf-8")
         model1, best1 = train_stage(
             "phase1", denoising_dataset, None, run_dir, args.train, args.export_checkpoint,
-            epochs=30, learning_rate=1.0e-3, patience=5, seed=args.seed)
+            epochs=30, learning_rate=1.0e-3, patience=5,
+            question_corruption_rate=0.0, seed=args.seed)
         report1 = run_dir / "phase1" / "acceptance.jsonl"
         approve_stage("phase1", args.acceptance_dataset, model1, report1,
                       reviews["phase1"], args.accept)
@@ -429,7 +436,8 @@ def main() -> int:
 
         model2, best2 = train_stage(
             "phase2", args.phase2_dataset, approved1, run_dir, args.train, args.export_checkpoint,
-            epochs=50, learning_rate=5.0e-4, patience=5, seed=args.seed)
+            epochs=50, learning_rate=5.0e-4, patience=5,
+            question_corruption_rate=0.25, seed=args.seed)
         report2 = run_dir / "phase2" / "acceptance.jsonl"
         approve_stage("phase2", args.acceptance_dataset, model2, report2,
                       reviews["phase2"], args.accept)
@@ -445,7 +453,8 @@ def main() -> int:
 
         model3, best3 = train_stage(
             "phase3", phase3_dataset, approved2, run_dir, args.train, args.export_checkpoint,
-            epochs=5, learning_rate=1.0e-4, patience=2, seed=args.seed)
+            epochs=5, learning_rate=1.0e-4, patience=2,
+            question_corruption_rate=0.25, seed=args.seed)
         report3 = run_dir / "phase3" / "acceptance.jsonl"
         approve_stage("phase3", args.acceptance_dataset, model3, report3,
                       reviews["phase3"], args.accept, baseline_model=model2)
