@@ -1,4 +1,5 @@
 #include "morok/g3/training/trainer.hpp"
+#include "morok/g3/training/denoising.hpp"
 #include "morok/g3/training/checkpoint.hpp"
 #include "morok/g3/training/system_prompt.hpp"
 #include "morok/g3/rl/reinforce.hpp"

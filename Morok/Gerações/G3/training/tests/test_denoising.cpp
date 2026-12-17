@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <set>
+#include <random>
 int main() {
     using namespace morok::g3::training;
     const auto base=std::filesystem::temp_directory_path();
@@ -26,6 +27,10 @@ int main() {
         groups.insert(e.group_id);
     }
     assert(groups.size()==3);
+    std::mt19937_64 rng_a(77U),rng_b(77U);
+    const auto corrupted_a=corrupt_text(data.examples.front().answer,0.25,rng_a);
+    const auto corrupted_b=corrupt_text(data.examples.front().answer,0.25,rng_b);
+    assert(corrupted_a==corrupted_b&&corrupted_a!=data.examples.front().answer);
     const auto splits=split_by_group_id(data,SplitConfig{0.60,0.20,0.20,19});
     std::set<std::string> train,valid,test;
     for(auto i:splits.train)train.insert(data.examples[i].group_id);

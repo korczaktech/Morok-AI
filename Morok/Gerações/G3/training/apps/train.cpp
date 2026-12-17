@@ -24,7 +24,7 @@ void append_fp32_little_endian(const std::vector<float>& tensor,
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc < 4 || argc > 15) {
+    if (argc < 4 || argc > 16) {
         std::cerr << "Uso: morok-g3-train <dataset.jsonl> <metrics.jsonl> "
                      "<modelo.morok> [epocas] [seed] [--checkpoint=arquivo] "
                      "[--resume=arquivo] [--max-epochs-this-run=N] "
