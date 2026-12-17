@@ -62,7 +62,10 @@ def prepare(curated_path: Path, replay_path: Path, output_path: Path) -> tuple[i
         if item["example_id"] in ids:
             raise ValueError(f"duplicate curated example_id: {item['example_id']}")
         ids.add(item["example_id"])
-        questions.add(" ".join(item["question"].casefold().split()))
+        normalized_question = " ".join(item["question"].casefold().split())
+        if normalized_question in questions:
+            raise ValueError(f"duplicate curated question: {item['example_id']}")
+        questions.add(normalized_question)
         merged.append(item)
 
     for item in replay:
