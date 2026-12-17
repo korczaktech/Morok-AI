@@ -84,7 +84,7 @@ Na raiz do repositório:
 
 ```sh
 cmake -S Morok -B Morok/build -DCMAKE_BUILD_TYPE=Release -DMOROK_BUILD_TESTS=ON -DMOROK_BUILD_APPS=ON
-cmake --build Morok/build --target morok_g3_train morok_g3_evaluate morok_g3_reinforce morok_test_g3_training --parallel 2
+cmake --build Morok/build --target morok_g3_prepare_denoising morok_g3_prepare_replay morok_g3_export_checkpoint morok_g3_train morok_g3_evaluate morok_g3_accept morok_g3_reinforce morok_test_g3_training --parallel 2
 ctest --test-dir Morok/build --output-on-failure -R g3.training
 ```
 
@@ -162,3 +162,47 @@ Morok/build/morok-g3-accept phase3 acceptance.jsonl candidate.morok phase3-repor
 ```
 
 O status lexical é apenas uma triagem automatizada. Não é uma prova de verdade factual, coerência, segurança ou equivalência semântica.
+
+
+## Pipeline sequencial automatizado
+
+O script `scripts/run_pipeline.py` coordena as três fases e só promove um checkpoint depois da aprovação automática e da revisão humana. O RL não é chamado pelo script.
+
+Pré-requisitos de dados:
+- Corpus em português para o denoising.
+- Dataset SFT da Fase 2.
+- Dataset curado da Fase 3 com 500 a 1.000 exemplos difíceis revisados.
+- Um único JSONL de aceitação independente com 20 casos `phase1_denoising`, 30 `phase2_mixed`, 30 `phase3_basic` e 20 `phase3_difficult`.
+
+O dataset curado da Fase 3 não deve conter os casos do conjunto de aceitação. O replay é extraído automaticamente apenas dos índices do split de treino guardados no checkpoint aprovado da Fase 2; validação e teste não são copiados. O preparador combina o replay com os exemplos difíceis e rejeita IDs e perguntas duplicados.
+
+Compile os executáveis:
+
+```sh
+cmake -S Morok -B Morok/build -DCMAKE_BUILD_TYPE=Release -DMOROK_BUILD_TESTS=ON -DMOROK_BUILD_APPS=ON
+cmake --build Morok/build --target morok_g3_prepare_denoising morok_g3_prepare_replay morok_g3_export_checkpoint morok_g3_train morok_g3_accept morok_test_g3_acceptance --parallel 2
+```
+
+Execute o ciclo:
+
+```sh
+python3 Morok/Gerações/G3/training/scripts/run_pipeline.py \
+  --prepare-denoising Morok/build/morok-g3-prepare-denoising \
+  --prepare-replay Morok/build/morok-g3-prepare-replay \
+  --export-checkpoint Morok/build/morok-g3-export-checkpoint \
+  --train Morok/build/morok-g3-train \
+  --accept Morok/build/morok-g3-accept \
+  --corpus caminho/para/corpus-ptbr.txt \
+  --phase2-dataset Morok/Gerações/G3/training/dataset/g3_ptbr_v1.jsonl \
+  --phase3-curated-dataset caminho/para/phase3-curated.jsonl \
+  --acceptance-dataset caminho/para/g3-acceptance.jsonl \
+  --run-dir Morok/Gerações/G3/training/runs/cycle-001
+```
+
+Configuração de referência: Fase 1 até 30 épocas (LR 1e-3), Fase 2 até 50 (LR 5e-4) e Fase 3 até 5 (LR 1e-4). Todas usam Early Stopping, parada adicional por divergência persistente entre treino e validação e checkpoint por época. Os limites são tetos, não metas de treinamento.
+
+Na primeira execução, o script cria relatórios e arquivos `review/*.template.tsv` com `TODO`. Inspecione cada resposta no relatório JSONL, substitua cada `TODO` por uma decisão válida e salve como `phase1.tsv`, `phase2.tsv` ou `phase3.tsv`. Execute novamente com o mesmo `--run-dir`: os artefatos de treinamento concluídos serão reutilizados, sem treinar novamente. Uma etapa sem aprovação não permite iniciar a próxima.
+
+Se o processo for interrompido entre épocas, o script retoma do checkpoint `last` com o mesmo fingerprint e o mesmo checkpoint inicial. Se o treinamento já terminou mas a exportação do modelo foi interrompida, o checkpoint `best` pode ser exportado novamente por `morok-g3-export-checkpoint`.
+
+O pipeline gera um checkpoint `.approved.g3ckpt` por fase. O modelo final `.morok` é um artefato FP32 para inferência. O script não inicia o treinamento por conta própria até ser executado explicitamente pelo usuário.

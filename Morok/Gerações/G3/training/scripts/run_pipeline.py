@@ -73,6 +73,8 @@ def stage_config(dataset: Path, initial: Path | None, epochs: int,
         "minimum_learning_rate": 1.0e-5,
         "early_stopping_patience": patience,
         "early_stopping_min_delta": 1.0e-4,
+        "overfit_patience": 2,
+        "overfit_min_delta": 1.0e-4,
         "seed": seed,
     }
 
@@ -124,6 +126,8 @@ def train_stage(name: str, dataset: Path, initial: Path | None, run_dir: Path,
         f"--best-checkpoint={best}",
         f"--early-stopping-patience={patience}",
         "--early-stopping-min-delta=0.0001",
+        "--overfit-patience=2",
+        "--overfit-min-delta=0.0001",
         f"--learning-rate={learning_rate}",
         "--minimum-learning-rate=0.00001",
     ]
