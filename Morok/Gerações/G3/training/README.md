@@ -209,3 +209,26 @@ O pipeline gera um checkpoint `.approved.g3ckpt` por fase. O modelo final `.moro
 
 
 Na Fase 2 e na Fase 3, `--question-corruption-rate=0.25` gera uma mistura determinística por seed: 40% de perguntas limpas, 30% com cerca de 10% de caracteres alterados e 30% com cerca de 25% alterados. A Fase 1 não recebe uma segunda corrupção durante o treinamento.
+
+## Treinamento no Google Colab
+
+O treinamento experimental da Fase 1 pode ser executado no Google Colab pelo notebook:
+
+`colab/Morok_G3_Fase1_Denoising.ipynb`
+
+O notebook:
+1. monta o Google Drive para persistência;
+2. clona a branch `main`;
+3. instala CMake, Ninja, SQLite e ICU;
+4. compila o preparador de denoising e o treinador G3;
+5. executa os testes de treinamento;
+6. gera o JSONL a partir de `phase1_corpus_ptbr_v1.txt`;
+7. executa até 30 épocas com early stopping e checkpoints;
+8. grava modelo, checkpoints e métricas no Google Drive.
+
+Use runtime CPU. O backend atual é C++ sem kernels CUDA, portanto selecionar GPU no Colab não acelera este treinamento. Os checkpoints são persistidos no Drive para permitir retomada após desconexões; mantenha a mesma pasta de execução e a mesma configuração ao retomar.
+
+**Separação de responsabilidades:** GitHub Actions permanece ativo para compilação, testes automatizados e validação de integração. O Colab passa a ser o ambiente de execução do treinamento experimental. Os workflows atuais não executam o treinamento do modelo.
+
+Este notebook executa somente a etapa de denoising da Fase 1. Ele não aprova a fase automaticamente: ainda é necessário executar o conjunto independente de aceitação e concluir a revisão humana definida acima. As Fases 2 e 3 continuam dependentes de seus respectivos dados revisados.
+
