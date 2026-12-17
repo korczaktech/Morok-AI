@@ -89,3 +89,23 @@ O comando RL usa o SFT como política de referência congelada, atualiza uma có
 A versão 1.1 é um corpus inicial ampliado para iniciar ciclos controlados de SFT e RL. Ela não é um corpus universal nem prova competência geral. As respostas foram preparadas por curadoria interna e ainda precisam de revisão humana independente, especialmente em domínios factuais e técnicos.
 
 Para uma geração de produção, amplie a cobertura com diálogos multi-turno, tarefas de composição e transformação, contexto longo, exemplos adversariais, raciocínio verificável, contraexemplos e teste independente revisado. Não use dados de teste para criar paráfrases de treino. Se dados externos forem adicionados, registre fonte, licença e versão.
+
+## Corpus textual da Fase 1 — Denoising
+
+O corpus textual inicial da Fase 1 está em `phase1_corpus_ptbr_v1.txt`. Ele contém 395 sentenças distintas em português brasileiro, com linguagem cotidiana e formal, descrições, instruções, diálogos curtos e vocabulário de áreas como educação, ciência, tecnologia, meio ambiente, trabalho, transporte, história, economia e atividades diárias.
+
+O conteúdo foi redigido especificamente para este projeto. Não é uma coleta de conversas privadas nem um conjunto de respostas de avaliação. As sentenças são material de treino para reconstrução textual; não devem ser interpretadas como uma base de conhecimento factual validada.
+
+Prepare os pares corrompidos e limpos com o utilitário oficial:
+
+```sh
+Morok/build/morok-g3-prepare-denoising \
+  Morok/Gerações/G3/training/dataset/phase1_corpus_ptbr_v1.txt \
+  Morok/Gerações/G3/training/dataset/phase1_denoising_v1.jsonl \
+  3 42 0.25
+```
+
+Isso solicita três variantes por sentença, seed 42 e taxa de corrupção de 25%. O preparador separa sentenças pelo fim de frase, remove duplicatas exatas e grava pares no formato JSONL esperado pelo treinador. O corpus textual original deve ser preservado; o JSONL é um artefato derivado e pode ser regenerado.
+
+A validação final deve incluir a execução do utilitário compilado no ambiente do projeto. A existência do arquivo e a revisão estrutural do texto não substituem essa execução nem a avaliação do modelo.
+
