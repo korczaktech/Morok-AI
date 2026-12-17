@@ -29,7 +29,7 @@ int main(int argc, char** argv) {
                      "<modelo.morok> [epocas] [seed] [--checkpoint=arquivo] "
                      "[--resume=arquivo] [--max-epochs-this-run=N] "
                      "[--early-stopping-patience=N] [--early-stopping-min-delta=X] "
-                     "[--best-checkpoint=arquivo]\n";
+                     "[--best-checkpoint=arquivo] [--init-from-checkpoint=arquivo]\n";
         return 2;
     }
     try {
