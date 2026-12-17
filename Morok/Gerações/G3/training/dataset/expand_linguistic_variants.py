@@ -161,6 +161,8 @@ def main() -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     existing = read_existing(args.output, args.count)
     records, processed = list(existing.values()), 0
+    review = args.review_tsv or args.output.with_suffix(".review.tsv")
+    update_review_tsv(review, records)
     with args.output.open("a", encoding="utf-8", newline="\n") as handle:
         for number, sentence in enumerate(sentences, 1):
             sid, sha = digest(sentence)[:20], digest(sentence)
@@ -183,7 +185,7 @@ def main() -> int:
             existing[sid] = record
             records.append(record)
             processed += 1
-    review = args.review_tsv or args.output.with_suffix(".review.tsv")
+            update_review_tsv(review, records)
     update_review_tsv(review, records)
     print(f"Frases: {len(sentences)}; novas nesta execução: {processed}")
     print(f"Manifesto: {args.output}\nRevisão: {review}")
