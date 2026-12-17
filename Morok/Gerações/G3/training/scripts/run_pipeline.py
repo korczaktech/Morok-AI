@@ -94,16 +94,34 @@ def validate_holdout_separation(corpus: Path, phase2_dataset: Path,
                 curated_questions.add(normalize_text(variant))
 
     corpus_text = normalize_text(corpus.read_text(encoding="utf-8"))
-    phase3_basic_questions = {
-        normalize_text(str(item.get("question", "")))
-        for item in acceptance_records if item.get("category") == "phase3_basic"
-    }
-    phase3_difficult_questions = {
-        normalize_text(str(item.get("question", "")))
-        for item in acceptance_records if item.get("category") == "phase3_difficult"
-    }
+    phase2_holdout_questions: set[str] = set()
+    phase3_basic_questions: set[str] = set()
+    phase3_difficult_questions: set[str] = set()
+    phase1_targets: set[str] = set()
+    for item in acceptance_records:
+        category = item.get("category")
+        question = normalize_text(str(item.get("question", "")))
+        answer = normalize_text(str(item.get("answer", "")))
+        if category == "phase2_mixed":
+            if question in phase2_holdout_questions:
+                raise PipelineBlocked("phase-2 acceptance suite contains duplicate questions")
+            phase2_holdout_questions.add(question)
+        elif category == "phase3_basic":
+            if question in phase3_basic_questions:
+                raise PipelineBlocked("phase-3 basic suite contains duplicate questions")
+            phase3_basic_questions.add(question)
+        elif category == "phase3_difficult":
+            if question in phase3_difficult_questions:
+                raise PipelineBlocked("phase-3 difficult suite contains duplicate questions")
+            phase3_difficult_questions.add(question)
+        elif category == "phase1_denoising":
+            if answer in phase1_targets:
+                raise PipelineBlocked("phase-1 denoising suite contains duplicate clean targets")
+            phase1_targets.add(answer)
     if phase3_basic_questions & phase3_difficult_questions:
         raise PipelineBlocked("phase-3 basic and difficult acceptance suites contain duplicate questions")
+    if phase2_holdout_questions & phase3_difficult_questions:
+        raise PipelineBlocked("phase-2 and phase-3 difficult holdout suites contain duplicate questions")
     for item in acceptance_records:
         category = item.get("category")
         question = normalize_text(str(item.get("question", "")))
@@ -117,7 +135,7 @@ def validate_holdout_separation(corpus: Path, phase2_dataset: Path,
                 f"phase-2 holdout question appears in the SFT dataset: {item.get('example_id')}"
             )
         if category == "phase3_difficult":
-            if question in phase2_questions or question in curated_questions:
+            if question in phase2_questions or question in curated_questions or question in phase2_holdout_questions:
                 raise PipelineBlocked(
                     f"phase-3 difficult holdout appears in a training dataset: {item.get('example_id')}"
                 )

@@ -96,7 +96,7 @@ class PipelineIntegrityTests(unittest.TestCase):
             acceptance.write_text("".join(json.dumps(item) + "\n" for item in cases), encoding="utf-8")
             PIPELINE.validate_holdout_separation(corpus, phase2, curated, acceptance)
 
-            cases[0]["question"] = "pergunta que ja foi treinada"
+            cases[20]["question"] = "pergunta que ja foi treinada"
             acceptance.write_text("".join(json.dumps(item) + "\n" for item in cases), encoding="utf-8")
             with self.assertRaises(PIPELINE.PipelineBlocked):
                 PIPELINE.validate_holdout_separation(corpus, phase2, curated, acceptance)
